@@ -61,7 +61,7 @@ export default function SkillsWindow() {
 
   return (
     <div style={{ flex: 1, padding: '14px 16px', overflowY: 'auto', background: 'var(--bg-terminal)', height: '100%' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 140 : 220}px, 1fr))`, gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${isMobile ? 220 : 220}px, 1fr))`, gap: 14 }}>
         {categories.map(cat => {
           const themeColor = getThemeColor(cat.color)
           return (

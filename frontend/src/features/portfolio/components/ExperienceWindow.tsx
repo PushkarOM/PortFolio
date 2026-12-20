@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { portfolioApi, Experience } from '../../../shared/services/api'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 export default function ExperienceWindow() {
   const [jobs, setJobs] = useState<Experience[]>([])
+  const isMobile = useIsMobile()
 
   const loadExperiences = async () => {
     try {
@@ -43,7 +45,7 @@ export default function ExperienceWindow() {
               {job.achievements.map((a, j) => (
                 <li key={j} style={{ display: 'flex', gap: 8, marginBottom: 4, alignItems: 'flex-start' }}>
                   <span style={{ color: job.color, fontSize: 10, marginTop: 2 }}>▸</span>
-                  <span style={{ fontSize: 11.5, fontFamily: 'var(--font-body)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{a}</span>
+                  <span style={{ fontSize: isMobile ? 14 : 11.5, fontFamily: 'var(--font-body)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{a}</span>
                 </li>
               ))}
             </ul>

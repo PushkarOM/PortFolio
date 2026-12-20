@@ -3,6 +3,9 @@ import { portfolioApi, Project, SkillCategory } from '../../../shared/services/a
 import { useWindowManager } from '../../../context/WindowContext'
 import { getEmail } from '../../../shared/utils/contact'
 import { getSystemInfo } from '../../../shared/utils/systemInfo'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
+
+const QUICK_COMMANDS = ['help', 'whoami', 'projects', 'neofetch', 'theme matrix', 'clear']
 
 interface TermLine {
   type: 'prompt' | 'output' | 'error' | 'info' | 'success'
@@ -60,6 +63,8 @@ interface Props {
 
 export default function TerminalWindow({ onThemeChange }: Props) {
   const { openWindow, closeWindow } = useWindowManager()
+  const isMobile = useIsMobile()
+  const [keyboardOffset, setKeyboardOffset] = useState(0)
   const [lines, setLines] = useState<TermLine[]>([
     { type: 'success', content: 'PushkarOS v3.1.4 Terminal' },
     { type: 'output', content: 'Type "help" to list commands, or use tab completion.' },
@@ -74,6 +79,23 @@ export default function TerminalWindow({ onThemeChange }: Props) {
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Keep input visible above mobile soft keyboard using visualViewport
+  useEffect(() => {
+    if (!isMobile || typeof window === 'undefined' || !window.visualViewport) return
+    const vv = window.visualViewport
+    const update = () => {
+      const overlap = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      setKeyboardOffset(overlap)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [isMobile])
   // Refs for ask-stream cleanup on unmount (Issue E1)
   const streamTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const streamIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -400,13 +422,21 @@ export default function TerminalWindow({ onThemeChange }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      minHeight: 0,
+      paddingBottom: isMobile ? keyboardOffset : 0,
+      background: 'var(--bg-terminal)',
+    }}>
       {/* Terminal body */}
       <div
+        className={isMobile ? 'mobile-scroll' : undefined}
         style={{
           flex: 1,
           background: 'var(--bg-terminal)',
-          padding: '12px 14px',
+          padding: isMobile ? '12px 12px' : '12px 14px',
           overflowY: 'auto',
           cursor: 'text',
           minHeight: 0,
@@ -416,7 +446,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
         {lines.map((line, i) => (
           <div key={i} style={{
             fontFamily: 'var(--font-pixel)',
-            fontSize: 13,
+            fontSize: isMobile ? 14 : 13,
             lineHeight: 1.5,
             whiteSpace: 'pre-wrap',
             wordBreak: 'break-word',
@@ -432,7 +462,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
 
         {/* Input line */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-          <span style={{ fontFamily: 'var(--font-pixel)', fontSize: 13, color: 'var(--text-terminal)', whiteSpace: 'nowrap' }}>
+          <span style={{ fontFamily: 'var(--font-pixel)', fontSize: isMobile ? 14 : 13, color: 'var(--text-terminal)', whiteSpace: 'nowrap' }}>
             pushkar@os:~$
           </span>
           <input
@@ -442,9 +472,17 @@ export default function TerminalWindow({ onThemeChange }: Props) {
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKey}
             autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
+            inputMode="text"
+            enterKeyHint="send"
             disabled={isStreaming}
-            style={{ opacity: isStreaming ? 0.5 : 1 }}
+            style={{
+              opacity: isStreaming ? 0.5 : 1,
+              fontSize: isMobile ? 15 : undefined,
+              minHeight: isMobile ? 36 : undefined,
+            }}
           />
         </div>
 
@@ -483,6 +521,49 @@ export default function TerminalWindow({ onThemeChange }: Props) {
 
         <div ref={bottomRef} />
       </div>
+
+      {/* Quick command chips (mobile only) */}
+      {isMobile && (
+        <div
+          className="mobile-h-scroll"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '8px 12px',
+            background: 'rgba(0,0,0,0.35)',
+            borderTop: '1px solid rgba(255,255,255,0.08)',
+            flexShrink: 0,
+          }}
+        >
+          {QUICK_COMMANDS.map(cmd => (
+            <button
+              key={cmd}
+              type="button"
+              disabled={isStreaming}
+              onClick={() => {
+                runCommand(cmd)
+                inputRef.current?.focus()
+              }}
+              style={{
+                minHeight: 34,
+                padding: '6px 12px',
+                borderRadius: 999,
+                border: '1px solid color-mix(in srgb, var(--text-terminal) 35%, transparent)',
+                background: 'rgba(255,255,255,0.05)',
+                color: 'var(--text-terminal)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 12,
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                cursor: 'pointer',
+              }}
+            >
+              {cmd}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

@@ -122,7 +122,7 @@ export default function HeroWindow({ onOpenTerminal, onOpenProjects }: Props) {
           {/* Bio */}
           <p style={{
             fontFamily: 'var(--font-body)',
-            fontSize: 12.5,
+            fontSize: isMobile ? 14 : 12.5,
             color: 'var(--text-secondary)',
             lineHeight: 1.65,
             margin: '0 0 18px 0',

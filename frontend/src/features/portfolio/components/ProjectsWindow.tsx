@@ -71,16 +71,21 @@ export default function ProjectsWindow({
     }}>
 
       {/* Toolbar */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px',
+      <div
+        className={isMobile ? 'mobile-h-scroll' : undefined}
+        style={{
+        display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 6, padding: isMobile ? '10px 12px' : '8px 12px',
         borderBottom: '1px solid var(--border-light)',
         background: 'var(--bg-window)',
         overflowX: 'auto',
         WebkitOverflowScrolling: 'touch',
         position: 'relative',
         scrollbarWidth: 'none',
+        flexShrink: 0,
       }}>
-        <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginRight: 4, flexShrink: 0 }}>Filter:</span>
+        {!isMobile && (
+          <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginRight: 4, flexShrink: 0 }}>Filter:</span>
+        )}
         {filters.map(f => (
           <button key={f}
             onClick={() => setFilter(f)}
@@ -88,8 +93,13 @@ export default function ProjectsWindow({
               background: filter === f ? 'var(--blue-primary)' : 'transparent',
               color: filter === f ? '#fff' : 'var(--text-secondary)',
               border: `1px solid ${filter === f ? 'var(--blue-primary)' : 'var(--border-light)'}`,
-              borderRadius: 5, padding: '4px 10px',
-              fontSize: 10, fontFamily: 'var(--font-mono)', cursor: 'pointer',
+              borderRadius: isMobile ? 999 : 5,
+              padding: isMobile ? '7px 14px' : '4px 10px',
+              minHeight: isMobile ? 36 : undefined,
+              fontSize: isMobile ? 12.5 : 10,
+              fontFamily: isMobile ? 'var(--font-body)' : 'var(--font-mono)',
+              fontWeight: isMobile && filter === f ? 600 : 400,
+              cursor: 'pointer',
               transition: 'all 0.15s',
               flexShrink: 0,
               whiteSpace: 'nowrap',

@@ -49,46 +49,48 @@ export default function ResumeWindow() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'var(--bg-window)' }}>
-      {/* Action Bar */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '8px 16px', borderBottom: '1px solid var(--border-light)',
-        background: 'var(--bg-window-alt)', flexShrink: 0
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>Format: PDF / Interactive</span>
+      {/* Action Bar (top on desktop, sticky bottom bar on mobile) */}
+      {!isMobile && (
+        <div style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '8px 16px', borderBottom: '1px solid var(--border-light)',
+          background: 'var(--bg-window-alt)', flexShrink: 0
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>Format: PDF / Interactive</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              onClick={() => window.open('/AIAgentEngineer.pdf', '_blank')}
+              style={{
+                background: 'var(--blue-primary)', color: '#fff', border: 'none',
+                borderRadius: 5, padding: '4px 12px', fontSize: 11,
+                fontFamily: 'var(--font-mono)', fontWeight: 600, cursor: 'pointer',
+                transition: 'background 0.2s', display: 'flex', alignItems: 'center', gap: 6
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--blue-bright)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'var(--blue-primary)')}
+              title="Download AI Agent Engineer Resume"
+            >
+              <span>📥</span> AI/ML Resume
+            </button>
+            <button
+              onClick={() => window.open('/SoftwareEngineer.pdf', '_blank')}
+              style={{
+                background: 'var(--blue-primary)', color: '#fff', border: 'none',
+                borderRadius: 5, padding: '4px 12px', fontSize: 11,
+                fontFamily: 'var(--font-mono)', fontWeight: 600, cursor: 'pointer',
+                transition: 'background 0.2s', display: 'flex', alignItems: 'center', gap: 6
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = 'var(--blue-bright)')}
+              onMouseLeave={e => (e.currentTarget.style.background = 'var(--blue-primary)')}
+              title="Download Software Engineer Resume"
+            >
+              <span>📥</span> SDE Resume
+            </button>
+          </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button
-            onClick={() => window.open('/AIAgentEngineer.pdf', '_blank')}
-            style={{
-              background: 'var(--blue-primary)', color: '#fff', border: 'none',
-              borderRadius: 5, padding: '4px 12px', fontSize: 11,
-              fontFamily: 'var(--font-mono)', fontWeight: 600, cursor: 'pointer',
-              transition: 'background 0.2s', display: 'flex', alignItems: 'center', gap: 6
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--blue-bright)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'var(--blue-primary)')}
-            title="Download AI Agent Engineer Resume"
-          >
-            <span>📥</span> AI/ML Resume
-          </button>
-          <button
-            onClick={() => window.open('/SoftwareEngineer.pdf', '_blank')}
-            style={{
-              background: 'var(--blue-primary)', color: '#fff', border: 'none',
-              borderRadius: 5, padding: '4px 12px', fontSize: 11,
-              fontFamily: 'var(--font-mono)', fontWeight: 600, cursor: 'pointer',
-              transition: 'background 0.2s', display: 'flex', alignItems: 'center', gap: 6
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--blue-bright)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'var(--blue-primary)')}
-            title="Download Software Engineer Resume"
-          >
-            <span>📥</span> SDE Resume
-          </button>
-        </div>
-      </div>
+      )}
 
       {/* Main Resume Layout */}
       <div style={{
@@ -305,7 +307,7 @@ export default function ResumeWindow() {
                 </div>
                 <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>May 2025 – Jul 2025</span>
               </div>
-              <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5, lineHeight: 1.5 }}>
+              <ul style={{ margin: 0, paddingLeft: 16, fontSize: isMobile ? 13.5 : 11.5, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5, lineHeight: 1.5 }}>
                 <li>Engineered RESTful backend services for an inventory management platform using Django REST Framework, delivering secure and maintainable APIs with pagination, filtering and sorting.</li>
                 <li>Designed and implemented JWT authentication, Google OAuth and Role-Based Access Control (RBAC), streamlining authorization through token-embedded role claims for production APIs.</li>
                 <li>Integrated PostgreSQL, Google Cloud Storage and SendGrid to support persistent data storage, media uploads and automated transactional email workflows.</li>
@@ -381,7 +383,7 @@ export default function ResumeWindow() {
             <h2 style={{ fontSize: 13, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border-light)', paddingBottom: 4, marginBottom: 12, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               🏆 Leadership & Achievements
             </h2>
-            <ul style={{ margin: 0, paddingLeft: 16, fontSize: 11.5, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5, lineHeight: 1.5 }}>
+            <ul style={{ margin: 0, paddingLeft: 16, fontSize: isMobile ? 13.5 : 11.5, color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: 5, lineHeight: 1.5 }}>
               <li><strong>Secretary, ROS Division, ROSPINOT</strong>: Coordinated technical activities and robotics initiatives for the university club.</li>
               <li><strong>Organizing Team Member</strong>: CodeSrijan Hackathon.</li>
               <li><strong>Top 25 Finalist</strong>: Bharat AI SoC Student Challenge.</li>
@@ -390,6 +392,64 @@ export default function ResumeWindow() {
           </div>
         </div>
       </div>
+
+      {/* Sticky Bottom PDF Action Bar on Mobile */}
+      {isMobile && (
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: 8,
+          padding: '10px 14px',
+          borderTop: '1px solid var(--border-light)',
+          background: 'var(--bg-window-alt)',
+          flexShrink: 0,
+        }}>
+          <button
+            type="button"
+            onClick={() => window.open('/AIAgentEngineer.pdf', '_blank')}
+            style={{
+              minHeight: 44,
+              background: 'var(--blue-primary)',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 10,
+              padding: '8px 10px',
+              fontSize: 12.5,
+              fontFamily: 'var(--font-body)',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            }}
+          >
+            <span>📥</span> AI/ML PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => window.open('/SoftwareEngineer.pdf', '_blank')}
+            style={{
+              minHeight: 44,
+              background: 'var(--blue-primary)',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 10,
+              padding: '8px 10px',
+              fontSize: 12.5,
+              fontFamily: 'var(--font-body)',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+            }}
+          >
+            <span>📥</span> SDE PDF
+          </button>
+        </div>
+      )}
     </div>
   )
 }

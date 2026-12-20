@@ -52,8 +52,9 @@ export default function ContactWindow() {
     background: 'var(--bg-window-alt)',
     border: '1px solid var(--border-light)',
     borderRadius: 6,
-    padding: '8px 11px',
-    fontSize: 12,
+    padding: isMobile ? '12px 14px' : '8px 11px',
+    minHeight: isMobile ? 48 : undefined,
+    fontSize: isMobile ? 15 : 12,
     fontFamily: 'var(--font-body)',
     color: 'var(--text-primary)',
     outline: 'none',
@@ -108,11 +109,11 @@ export default function ContactWindow() {
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
               <div>
                 <label style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', display: 'block', marginBottom: 5 }}>Name</label>
-                <input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Your name" disabled={sending} />
+                <input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Your name" autoComplete="name" inputMode="text" disabled={sending} />
               </div>
               <div>
                 <label style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', display: 'block', marginBottom: 5 }}>Email</label>
-                <input style={inputStyle} value={email} onChange={e => handleEmailChange(e.target.value)} placeholder="your@email.com" type="email" disabled={sending} />
+                <input style={inputStyle} value={email} onChange={e => handleEmailChange(e.target.value)} placeholder="your@email.com" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" disabled={sending} />
                 {emailError && (
                   <div style={{ fontSize: 10, color: 'var(--red)', fontFamily: 'var(--font-mono)', marginTop: 4 }}>
                     ⚠ {emailError}
@@ -142,6 +143,8 @@ export default function ContactWindow() {
                 background: isDisabled ? 'var(--border-window)' : 'var(--blue-primary)',
                 color: isDisabled ? 'var(--text-muted)' : '#fff',
                 border: 'none', borderRadius: 7, padding: '10px 20px',
+                minHeight: isMobile ? 48 : undefined,
+                width: isMobile ? '100%' : undefined,
                 fontSize: 13, fontFamily: 'var(--font-display)', fontWeight: 600,
                 cursor: isDisabled ? 'not-allowed' : 'pointer', alignSelf: 'flex-start',
                 transition: 'background 0.15s, color 0.15s',
