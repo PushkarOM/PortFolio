@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useIsPresent } from 'framer-motion'
 import { Search, X } from 'lucide-react'
 import { MOBILE_APPS, type MobileAppDef } from './apps'
 import { portfolioApi, type Project } from '../../shared/services/api'
@@ -62,27 +62,72 @@ export default function SearchSheet({
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search PushkarOS"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0.1 : 0.18 }}
-          style={{
-            position: 'fixed',
-            top: 'calc(28px + env(safe-area-inset-top))',
-            bottom: 'calc(48px + env(safe-area-inset-bottom))',
-            left: 0,
-            right: 0,
-            zIndex: 40,
-            background: 'var(--bg-window)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-          }}
-        >
+        <SearchSheetBody
+          key="search-sheet-body"
+          inputRef={inputRef}
+          query={query}
+          setQuery={setQuery}
+          matchedApps={matchedApps}
+          matchedProjects={matchedProjects}
+          reduced={reduced}
+          onLaunchApp={onLaunchApp}
+          onOpenProject={onOpenProject}
+          onClose={onClose}
+        />
+      )}
+    </AnimatePresence>
+  )
+}
+
+interface SearchSheetBodyProps {
+  inputRef: React.RefObject<HTMLInputElement | null>
+  query: string
+  setQuery: (q: string) => void
+  matchedApps: MobileAppDef[]
+  matchedProjects: Project[]
+  reduced: boolean
+  onLaunchApp: (app: MobileAppDef, origin: { x: number; y: number }) => void
+  onOpenProject: (projectId: string) => void
+  onClose: () => void
+}
+
+function SearchSheetBody({
+  inputRef,
+  query,
+  setQuery,
+  matchedApps,
+  matchedProjects,
+  reduced,
+  onLaunchApp,
+  onOpenProject,
+  onClose,
+}: SearchSheetBodyProps) {
+  const isPresent = useIsPresent()
+
+  return (
+    <motion.div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search PushkarOS"
+      aria-hidden={!isPresent}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, transition: { duration: reduced ? 0.08 : 0.16, ease: 'easeIn' } }}
+      transition={{ duration: reduced ? 0.1 : 0.18 }}
+      style={{
+        position: 'fixed',
+        top: 'calc(28px + env(safe-area-inset-top))',
+        bottom: 'calc(48px + env(safe-area-inset-bottom))',
+        left: 0,
+        right: 0,
+        zIndex: 40,
+        background: 'var(--bg-window)',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        pointerEvents: isPresent ? 'auto' : 'none',
+      }}
+    >
           {/* Search Input Bar */}
           <div
             style={{
@@ -295,8 +340,6 @@ export default function SearchSheet({
               </>
             )}
           </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    </motion.div>
   )
 }
