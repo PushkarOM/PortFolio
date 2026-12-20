@@ -38,6 +38,20 @@ export default function Launcher({
   const pageRef = useRef<0 | 1>(0)
   pageRef.current = page
 
+  const [isLandscape, setIsLandscape] = useState(() =>
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(max-height: 500px) and (orientation: landscape)').matches ?? false)
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mql = window.matchMedia('(max-height: 500px) and (orientation: landscape)')
+    const onChange = (e: MediaQueryListEvent) => setIsLandscape(e.matches)
+    setIsLandscape(mql.matches)
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
+
   const viewportRef = useRef<HTMLDivElement>(null)
   const page0ScrollRef = useRef<HTMLDivElement>(null)
   const page1ScrollRef = useRef<HTMLDivElement>(null)
@@ -304,23 +318,65 @@ export default function Launcher({
           }}
         >
           {/* Page 0: Home screen */}
-          <div
-            ref={page0ScrollRef}
-            className="mobile-scroll"
-            style={{
-              width: '50%',
-              height: '100%',
-              padding: '6px clamp(14px, 4vw, 22px) 24px clamp(14px, 4vw, 22px)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 'clamp(12px, 3vh, 18px)',
-              maxWidth: '100%',
-            }}
-          >
-            <ClockWidget />
-            <SearchPill onOpen={onOpenSearch} />
-            <AppGrid onLaunch={onLaunch} />
-          </div>
+          {isLandscape ? (
+            <div
+              style={{
+                width: '50%',
+                height: '100%',
+                padding: '6px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left))',
+                display: 'grid',
+                gridTemplateColumns: 'minmax(200px, 0.85fr) 1.15fr',
+                gap: 16,
+                alignItems: 'center',
+                minHeight: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
+                  gap: 10,
+                  minWidth: 0,
+                }}
+              >
+                <ClockWidget compact />
+                <SearchPill onOpen={onOpenSearch} />
+              </div>
+              <div
+                ref={page0ScrollRef}
+                className="mobile-scroll"
+                style={{
+                  height: '100%',
+                  minHeight: 0,
+                  paddingRight: 4,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'flex-start',
+                }}
+              >
+                <AppGrid onLaunch={onLaunch} compact />
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={page0ScrollRef}
+              className="mobile-scroll"
+              style={{
+                width: '50%',
+                height: '100%',
+                padding: '6px clamp(14px, 4vw, 22px) 24px clamp(14px, 4vw, 22px)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'clamp(12px, 3vh, 18px)',
+                maxWidth: '100%',
+              }}
+            >
+              <ClockWidget />
+              <SearchPill onOpen={onOpenSearch} />
+              <AppGrid onLaunch={onLaunch} />
+            </div>
+          )}
 
           {/* Page 1: Widgets page */}
           <div style={{ width: '50%', height: '100%' }}>
@@ -376,7 +432,7 @@ export default function Launcher({
       </div>
 
       {/* Favorites Dock + perched Neko */}
-      <Dock showNeko={showNeko} onLaunch={onLaunch} />
+      <Dock showNeko={showNeko} compact={isLandscape} onLaunch={onLaunch} />
     </div>
   )
 }

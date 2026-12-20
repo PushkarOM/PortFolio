@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { HERO_STATUS } from '../../../shared/utils/constants'
 
-export default function ClockWidget() {
+export default function ClockWidget({ compact = false }: { compact?: boolean }) {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -27,15 +27,15 @@ export default function ClockWidget() {
         flexDirection: 'column',
         alignItems: 'center',
         textAlign: 'center',
-        gap: 6,
-        paddingTop: 18,
-        paddingBottom: 14,
+        gap: compact ? 4 : 6,
+        paddingTop: compact ? 4 : 18,
+        paddingBottom: compact ? 4 : 14,
       }}
     >
       <div
         style={{
           fontFamily: 'var(--font-pixel)',
-          fontSize: 'clamp(48px, 15vw, 68px)',
+          fontSize: compact ? 'clamp(36px, 8vw, 46px)' : 'clamp(48px, 15vw, 68px)',
           fontWeight: 700,
           lineHeight: 0.95,
           letterSpacing: '0.02em',

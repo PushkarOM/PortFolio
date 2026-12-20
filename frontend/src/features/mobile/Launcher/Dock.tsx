@@ -170,27 +170,29 @@ function PerchedNeko() {
 
 interface Props {
   showNeko: boolean
+  compact?: boolean
   onLaunch: (app: MobileAppDef, origin: { x: number; y: number }) => void
 }
 
-export default function Dock({ showNeko, onLaunch }: Props) {
+export default function Dock({ showNeko, compact = false, onLaunch }: Props) {
   return (
     <div
       style={{
         position: 'relative',
-        margin: '0 14px 12px 14px',
+        margin: compact ? '0 auto 6px auto' : '0 14px 12px 14px',
+        width: compact ? 'min(340px, calc(100% - 28px))' : undefined,
         flexShrink: 0,
       }}
     >
-      {showNeko && <PerchedNeko />}
+      {showNeko && !compact && <PerchedNeko />}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
           justifyItems: 'center',
           alignItems: 'center',
-          padding: '8px 10px',
-          borderRadius: 22,
+          padding: compact ? '5px 10px' : '8px 10px',
+          borderRadius: compact ? 18 : 22,
           background: 'var(--bg-dock)',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
@@ -201,7 +203,7 @@ export default function Dock({ showNeko, onLaunch }: Props) {
         }}
       >
         {DOCK_APPS.map(app => (
-          <AppIcon key={app.id} app={app} showLabel={false} size={50} onLaunch={onLaunch} />
+          <AppIcon key={app.id} app={app} showLabel={false} size={compact ? 42 : 50} onLaunch={onLaunch} />
         ))}
       </div>
     </div>
