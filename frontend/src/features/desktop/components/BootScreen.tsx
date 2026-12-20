@@ -62,9 +62,14 @@ export default function BootScreen({ onComplete }: Props) {
 
   // Skip the POST log entirely on repeat visits or when the visitor prefers reduced motion.
   const skipIntro = reducedMotion || alreadyBooted
+  const isTouchDevice = useMemo(() => {
+    if (typeof window === 'undefined') return false
+    return window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window
+  }, [])
   const [stage, setStage] = useState<Stage>(skipIntro ? 'brand' : 'post')
   const [visibleLines, setVisibleLines] = useState(0)
   const [fading, setFading] = useState(false)
+  const [showSkipHint, setShowSkipHint] = useState(false)
   const skippedRef = useRef(false)
 
   const finish = () => {
@@ -97,6 +102,13 @@ export default function BootScreen({ onComplete }: Props) {
     timers.push(setTimeout(() => setStage('brand'), lines.length * LINE_STAGGER_MS + 350))
     return () => timers.forEach(clearTimeout)
   }, [stage, lines])
+
+  // Show subtle skip hint after ~1s on the first-ever boot
+  useEffect(() => {
+    if (skipIntro) return
+    const t = setTimeout(() => setShowSkipHint(true), 1000)
+    return () => clearTimeout(t)
+  }, [skipIntro])
 
   // Global skip — any key or click jumps straight to the desktop.
   useEffect(() => {
@@ -198,6 +210,27 @@ export default function BootScreen({ onComplete }: Props) {
             </motion.span>
           ))}
         </motion.div>
+      )}
+
+      {!skipIntro && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 28,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 11,
+            color: '#64748B',
+            letterSpacing: '0.04em',
+            whiteSpace: 'nowrap',
+            opacity: showSkipHint && !fading ? 0.85 : 0,
+            transition: 'opacity 450ms ease',
+            pointerEvents: 'none',
+          }}
+        >
+          {isTouchDevice ? 'Tap to skip' : 'Press any key or click to skip'}
+        </div>
       )}
     </div>
   )
