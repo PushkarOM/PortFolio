@@ -77,7 +77,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1)
 
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   // Keep input visible above mobile soft keyboard using visualViewport
@@ -109,11 +109,15 @@ export default function TerminalWindow({ onThemeChange }: Props) {
   }, [])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    const el = scrollContainerRef.current
+    if (!el) return
+    if (el.scrollHeight > el.clientHeight) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    }
   }, [lines])
 
   useEffect(() => {
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }, [])
 
   // Handle autocomplete suggestions
@@ -432,6 +436,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
     }}>
       {/* Terminal body */}
       <div
+        ref={scrollContainerRef}
         className={isMobile ? 'mobile-scroll' : undefined}
         style={{
           flex: 1,
@@ -441,7 +446,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
           cursor: 'text',
           minHeight: 0,
         }}
-        onClick={() => inputRef.current?.focus()}
+        onClick={() => inputRef.current?.focus({ preventScroll: true })}
       >
         {lines.map((line, i) => (
           <div key={i} style={{
@@ -518,8 +523,6 @@ export default function TerminalWindow({ onThemeChange }: Props) {
             <span style={{ fontSize: 9.5, opacity: 0.6 }}>(Tab to navigate)</span>
           </div>
         )}
-
-        <div ref={bottomRef} />
       </div>
 
       {/* Quick command chips (mobile only) */}
@@ -543,7 +546,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
               disabled={isStreaming}
               onClick={() => {
                 runCommand(cmd)
-                inputRef.current?.focus()
+                inputRef.current?.focus({ preventScroll: true })
               }}
               style={{
                 minHeight: 34,
