@@ -25,6 +25,7 @@ export default function Recents({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
+  const cardDraggedRef = useRef(false)
 
   useEffect(() => {
     if (open) {
@@ -112,20 +113,28 @@ export default function Recents({
                         key={win.id}
                         layout
                         drag="y"
+                        dragDirectionLock
                         dragConstraints={{ top: 0, bottom: 0 }}
-                        dragElastic={{ top: 0.85, bottom: 0.15 }}
+                        dragElastic={{ top: 1, bottom: 0.1 }}
+                        onDragStart={() => {
+                          cardDraggedRef.current = true
+                        }}
                         onDragEnd={(_, info) => {
-                          if (info.offset.y < -90 || info.velocity.y < -450) {
+                          if (info.offset.y < -55 || info.velocity.y < -280) {
                             soundService.playWindowClose()
                             haptics.confirm()
                             onDismiss(win.id)
                           }
+                          window.setTimeout(() => {
+                            cardDraggedRef.current = false
+                          }, 80)
                         }}
                         initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={reduced ? { opacity: 0 } : { opacity: 0, y: -220, scale: 0.85 }}
                         transition={{ duration: reduced ? 0.12 : 0.22 }}
                         onClick={() => {
+                          if (cardDraggedRef.current) return
                           soundService.playClick()
                           haptics.tick()
                           onResume(win.id)
@@ -144,6 +153,7 @@ export default function Recents({
                           overflow: 'hidden',
                           cursor: 'pointer',
                           position: 'relative',
+                          touchAction: 'pan-x',
                         }}
                       >
                         {/* Card Header */}

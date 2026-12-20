@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { portfolioApi, NowBuildingItem, LearningItem } from '../../../shared/services/api'
 import { getThemeColor } from '../../../shared/utils/colorUtils'
 import { getSystemInfo, subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 function WidgetShell({ title, children, accent = '#3B82F6', className, style }: {
   title: string
@@ -11,7 +12,7 @@ function WidgetShell({ title, children, accent = '#3B82F6', className, style }: 
   style?: React.CSSProperties
 }) {
   return (
-    <div className={`window widget-slide-in ${className || ''}`} style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', minWidth: 0, ...style }}>
+    <div className={`window widget-slide-in ${className || ''}`} style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', minWidth: 0, height: '100%', ...style }}>
       <div style={{
         background: 'var(--bg-topbar)',
         padding: '5px 10px',
@@ -30,6 +31,7 @@ function WidgetShell({ title, children, accent = '#3B82F6', className, style }: 
 
 export function Neofetch() {
   const sysInfo = useMemo(() => getSystemInfo(), [])
+  const isMobile = useIsMobile()
   const [uptime, setUptime] = useState(0)
   const [now, setNow] = useState(() => new Date())
   const [battery, setBattery] = useState<BatteryInfo | null>(null)
@@ -69,12 +71,12 @@ export function Neofetch() {
 
   return (
     <WidgetShell title="system_info.sys" accent="var(--mint)" style={{ animationDelay: '0ms', gridColumn: '1 / -1' }}>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+      <div style={{ display: 'flex', flexWrap: isMobile ? 'wrap' : 'nowrap', gap: isMobile ? 10 : 12, alignItems: 'center' }}>
         {/* ASCII art mini */}
         <div
           style={{
             fontFamily: 'var(--font-mono)',
-            fontSize: 8.5,
+            fontSize: isMobile ? 9 : 8.5,
             color: 'var(--blue-sky)',
             lineHeight: 1.3,
             flexShrink: 0,
@@ -85,11 +87,20 @@ export function Neofetch() {
  ( o.o )
   > ^ <`}
         </div>
-        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 10, rowGap: 2, minWidth: 0 }}>
+        <div
+          style={{
+            flex: 1,
+            display: 'grid',
+            gridTemplateColumns: isMobile ? 'repeat(auto-fit, minmax(122px, 1fr))' : '1fr 1fr',
+            columnGap: 10,
+            rowGap: isMobile ? 4 : 2,
+            minWidth: isMobile ? 180 : 0,
+          }}
+        >
           {rows.map(r => (
             <div key={r.key} title={`${r.key}: ${r.val}`} style={{ display: 'flex', gap: 4, minWidth: 0 }}>
-              <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--blue-sky)', flexShrink: 0 }}>{r.key}:</span>
-              <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.val}</span>
+              <span style={{ fontSize: isMobile ? 10.5 : 9.5, fontFamily: 'var(--font-mono)', color: 'var(--blue-sky)', flexShrink: 0 }}>{r.key}:</span>
+              <span style={{ fontSize: isMobile ? 10.5 : 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.val}</span>
             </div>
           ))}
         </div>
@@ -195,6 +206,7 @@ function LearningProgressBar({ pct, color }: { pct: number; color: string }) {
 }
 
 export function GitHubStats() {
+  const isMobile = useIsMobile()
   const [stats, setStats] = useState<{ repos: number | null; stars: number | null; streak: string | null; prs: number | null }>({
     repos: null, stars: null, streak: null, prs: null
   })
@@ -274,9 +286,10 @@ export function GitHubStats() {
             style={{
               background: 'var(--bg-window-alt)',
               border: '1px solid var(--border-light)',
-              borderRadius: 4,
-              padding: '2px 7px',
-              fontSize: 9.5,
+              borderRadius: isMobile ? 6 : 4,
+              padding: isMobile ? '6px 12px' : '2px 7px',
+              minHeight: isMobile ? 34 : undefined,
+              fontSize: isMobile ? 11 : 9.5,
               fontFamily: 'var(--font-mono)',
               color: 'var(--blue-primary)',
               cursor: 'pointer',
@@ -335,6 +348,7 @@ const CHAI_RECEIPTS = [
 ]
 
 export function ChaiCounter() {
+  const isMobile = useIsMobile()
   const [count, setCount] = useState(0)
   const [receipt, setReceipt] = useState<string | null>(null)
   const [receiptIdx, setReceiptIdx] = useState(0)
@@ -388,10 +402,13 @@ export function ChaiCounter() {
           onClick={handleBuyChai}
           style={{
             width: '100%',
+            minHeight: isMobile ? 40 : undefined,
             background: poured ? 'rgba(217, 119, 6, 0.28)' : 'rgba(217, 119, 6, 0.15)',
             border: '1px solid rgba(217, 119, 6, 0.3)',
-            borderRadius: 6, padding: '5px 8px',
-            color: '#D97706', fontSize: 10,
+            borderRadius: isMobile ? 8 : 6,
+            padding: isMobile ? '8px 10px' : '5px 8px',
+            color: '#D97706',
+            fontSize: isMobile ? 11.5 : 10,
             fontFamily: 'var(--font-mono)', cursor: 'pointer',
             whiteSpace: 'nowrap',
             transition: 'background 0.2s ease',

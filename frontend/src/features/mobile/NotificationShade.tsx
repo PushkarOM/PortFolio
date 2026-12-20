@@ -208,9 +208,9 @@ export default function NotificationShade({
             tabIndex={-1}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0.7, bottom: 0.08 }}
+            dragElastic={{ top: 1, bottom: 0.08 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y < -70 || info.velocity.y < -350) {
+              if (info.offset.y < -48 || info.velocity.y < -260) {
                 onClose()
               }
             }}
@@ -407,13 +407,31 @@ export default function NotificationShade({
             </div>
 
             {/* Drag Handle */}
-            <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 4 }}>
+            <div
+              onTouchStart={e => {
+                (e.currentTarget as HTMLDivElement).dataset.startY = String(e.touches[0].clientY)
+              }}
+              onTouchMove={e => {
+                const startY = Number((e.currentTarget as HTMLDivElement).dataset.startY || 0)
+                if (startY > 0 && e.touches[0].clientY - startY < -18) {
+                  (e.currentTarget as HTMLDivElement).dataset.startY = ''
+                  onClose()
+                }
+              }}
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                padding: '10px 0 4px 0',
+                touchAction: 'none',
+                cursor: 'grab',
+              }}
+            >
               <div
                 style={{
-                  width: 40,
+                  width: 44,
                   height: 4,
                   borderRadius: 999,
-                  background: 'rgba(255,255,255,0.28)',
+                  background: 'rgba(255,255,255,0.34)',
                 }}
               />
             </div>

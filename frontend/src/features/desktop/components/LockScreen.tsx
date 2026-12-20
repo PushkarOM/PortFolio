@@ -116,9 +116,9 @@ export default function LockScreen({ idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS }: 
           transition={{ duration: 0.4, ease: 'easeOut' }}
           drag={isMobile ? 'y' : false}
           dragConstraints={{ top: 0, bottom: 0 }}
-          dragElastic={{ top: 0.85, bottom: 0.05 }}
+          dragElastic={{ top: 1, bottom: 0.05 }}
           onDragEnd={(_, info) => {
-            if (isMobile && (info.offset.y < -90 || info.velocity.y < -400)) {
+            if (isMobile && (info.offset.y < -55 || info.velocity.y < -260)) {
               haptics.confirm()
               unlockRef.current?.()
             }

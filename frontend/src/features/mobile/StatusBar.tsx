@@ -14,6 +14,7 @@ export default function StatusBar({ onOpenShade, transparent = false }: Props) {
   const [muted, setMuted] = useState(() => soundService.getMuted())
   const [activeTrack, setActiveTrack] = useState(() => soundService.getActiveTrack())
   const touchStartYRef = useRef<number | null>(null)
+  const openedBySwipeRef = useRef(false)
 
   useEffect(() => {
     const t = setInterval(() => setTime(new Date()), 15000)
@@ -37,20 +38,42 @@ export default function StatusBar({ onOpenShade, transparent = false }: Props) {
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartYRef.current = e.touches[0].clientY
+    openedBySwipeRef.current = false
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (touchStartYRef.current === null || openedBySwipeRef.current) return
+    const dy = e.touches[0].clientY - touchStartYRef.current
+    if (dy > 12) {
+      openedBySwipeRef.current = true
+      touchStartYRef.current = null
+      onOpenShade()
+    }
   }
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null) return
-    const dy = e.changedTouches[0].clientY - touchStartYRef.current
+    if (touchStartYRef.current !== null && !openedBySwipeRef.current) {
+      const dy = e.changedTouches[0].clientY - touchStartYRef.current
+      if (dy > 10) {
+        openedBySwipeRef.current = true
+        onOpenShade()
+      }
+    }
     touchStartYRef.current = null
-    if (dy > 18) onOpenShade()
   }
 
   return (
     <button
       type="button"
-      onClick={onOpenShade}
+      onClick={() => {
+        if (openedBySwipeRef.current) {
+          openedBySwipeRef.current = false
+          return
+        }
+        onOpenShade()
+      }}
       onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       aria-label="Open notification shade and quick settings"
       style={{
@@ -81,7 +104,7 @@ export default function StatusBar({ onOpenShade, transparent = false }: Props) {
         fontSize: 11,
         lineHeight: 1,
         cursor: 'pointer',
-        touchAction: 'pan-y',
+        touchAction: 'none',
         transition: 'background-color 0.25s ease',
       }}
     >
