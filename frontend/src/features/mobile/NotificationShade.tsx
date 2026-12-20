@@ -253,6 +253,7 @@ export default function NotificationShade({
                 <button
                   key={tile.id}
                   type="button"
+                  data-qs-active={tile.active ? 'true' : undefined}
                   onClick={tile.onClick}
                   style={{
                     minHeight: 62,

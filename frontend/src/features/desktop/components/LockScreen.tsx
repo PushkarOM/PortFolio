@@ -8,8 +8,10 @@
  *   - No nested DesktopBackground: blur makes skyline invisible, and the duplicate
  *     component added a RAF loop, 2 setIntervals, a MutationObserver, and resize listener.
  */
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { motion, AnimatePresence, type Variants } from 'framer-motion'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
+import { haptics } from '../../mobile/haptics'
 
 interface Props {
   idleTimeoutMs?: number
@@ -34,6 +36,8 @@ const letterVariants: Variants = {
 export default function LockScreen({ idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS }: Props) {
   const [isLocked, setIsLocked] = useState(false)
   const [time, setTime] = useState(new Date())
+  const isMobile = useIsMobile()
+  const unlockRef = useRef<(() => void) | null>(null)
 
   // Clock ticks ONLY while lock screen is visible
   useEffect(() => {
@@ -75,6 +79,13 @@ export default function LockScreen({ idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS }: 
       setIsLocked(true)
     }
 
+    unlockRef.current = () => {
+      if (!lockedState) return
+      lockedState = false
+      setIsLocked(false)
+      scheduleTimeout()
+    }
+
     scheduleTimeout()
     const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel']
     events.forEach(evt => window.addEventListener(evt, handleActivity, { passive: true }))
@@ -103,11 +114,21 @@ export default function LockScreen({ idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS }: 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
+          drag={isMobile ? 'y' : false}
+          dragConstraints={{ top: 0, bottom: 0 }}
+          dragElastic={{ top: 0.85, bottom: 0.05 }}
+          onDragEnd={(_, info) => {
+            if (isMobile && (info.offset.y < -90 || info.velocity.y < -400)) {
+              haptics.confirm()
+              unlockRef.current?.()
+            }
+          }}
           style={{
             position: 'fixed', inset: 0, zIndex: 9999,
             display: 'flex', flexDirection: 'column',
             alignItems: 'center', justifyContent: 'center',
             overflow: 'hidden', userSelect: 'none',
+            touchAction: isMobile ? 'none' : undefined,
           }}
         >
           {/* Dark gradient backdrop - replaces the nested DesktopBackground */}
@@ -174,7 +195,7 @@ export default function LockScreen({ idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS }: 
                 padding: '8px 20px', borderRadius: 20,
               }}
             >
-              ⌨️ Press any key to wake up
+              {isMobile ? '↑ Swipe up to unlock' : '⌨️ Press any key to wake up'}
             </motion.div>
           </div>
         </motion.div>

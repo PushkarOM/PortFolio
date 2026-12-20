@@ -48,6 +48,7 @@ export default function AppIcon({
       }}
     >
       <div
+        data-app-tile={app.id}
         style={{
           position: 'relative',
           width: size,

@@ -1,5 +1,5 @@
-import { Suspense, lazy, useCallback, useRef, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import DesktopBackground from '../desktop/components/DesktopBackground'
 import StatusBar from './StatusBar'
 import NavBar from './NavBar'
@@ -43,6 +43,35 @@ export default function MobileShell({
   const [searchOpen, setSearchOpen] = useState(false)
   const [showNeko, setShowNeko] = useState(true)
   const [pendingProjectId, setPendingProjectId] = useState<string | null>(null)
+  const [showHint, setShowHint] = useState(false)
+
+  // First-run launcher hint (shown once via localStorage)
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('pushkaros_mobile_hint_seen') === '1') return
+      localStorage.setItem('pushkaros_mobile_hint_seen', '1')
+    } catch {
+      return
+    }
+    const showTimer = setTimeout(() => setShowHint(true), 500)
+    const hideTimer = setTimeout(() => setShowHint(false), 5000)
+    return () => {
+      clearTimeout(showTimer)
+      clearTimeout(hideTimer)
+    }
+  }, [])
+
+  // Escape key closes top overlay for keyboard accessibility
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (shadeOpen) setShadeOpen(false)
+      else if (recentsOpen) setRecentsOpen(false)
+      else if (searchOpen) setSearchOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [shadeOpen, recentsOpen, searchOpen])
 
   const visibleWindows = windows.filter(win => win.isOpen && !win.isMinimized)
   const hasVisibleApp = visibleWindows.length > 0
@@ -255,6 +284,39 @@ export default function MobileShell({
         }}
         onClose={() => setRecentsOpen(false)}
       />
+
+      {/* First-run gesture hint toast */}
+      <AnimatePresence>
+        {showHint && !hasVisibleApp && !shadeOpen && !recentsOpen && !searchOpen && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setShowHint(false)}
+            style={{
+              position: 'fixed',
+              bottom: 'calc(140px + env(safe-area-inset-bottom))',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 30,
+              padding: '8px 14px',
+              borderRadius: 999,
+              background: 'var(--bg-topbar)',
+              color: 'var(--text-topbar)',
+              border: '1px solid rgba(255,255,255,0.12)',
+              fontFamily: 'var(--font-body)',
+              fontSize: 12,
+              whiteSpace: 'nowrap',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+              cursor: 'pointer',
+            }}
+          >
+            Swipe down for settings, swipe left for widgets
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Notification Shade & Quick Settings (z=60) */}
       <NotificationShade

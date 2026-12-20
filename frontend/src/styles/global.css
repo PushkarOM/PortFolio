@@ -683,3 +683,9 @@ body,
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* Keep active Quick Settings tiles & bright app icons readable in matrix theme */
+[data-theme="matrix"] .mobile-shell [data-qs-active="true"],
+[data-theme="matrix"] .mobile-shell [data-app-tile]:not([data-app-tile="terminal"]):not([data-app-tile="github"]) {
+  color: var(--bg-topbar) !important;
+}
