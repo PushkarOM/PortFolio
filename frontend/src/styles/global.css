@@ -629,3 +629,25 @@ body,
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
+
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--border-light) 25%,
+    color-mix(in srgb, var(--text-muted) 28%, var(--bg-window-alt)) 50%,
+    var(--border-light) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+}

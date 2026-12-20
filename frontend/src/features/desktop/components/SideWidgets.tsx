@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { portfolioApi, NowBuildingItem, LearningItem } from '../../../shared/services/api'
 import { getThemeColor } from '../../../shared/utils/colorUtils'
 import { subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
@@ -194,23 +194,46 @@ function LearningProgressBar({ pct, color }: { pct: number; color: string }) {
 }
 
 function GitHubStats() {
-  // Nullable fields display '-' when unavailable
   const [stats, setStats] = useState<{ repos: number | null; stars: number | null; streak: string | null; prs: number | null }>({
     repos: null, stars: null, streak: null, prs: null
   })
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const mountedRef = useRef(true)
 
-  useEffect(() => {
+  const fetchStats = useCallback(() => {
+    setLoading(true)
+    setError(false)
     portfolioApi.getGithubStats()
-      .then(data => { setStats(data); setLoading(false); })
-      .catch(err => { console.error(err); setLoading(false); })
+      .then(data => {
+        if (!mountedRef.current) return
+        setStats(data)
+        const allMissing = data.repos === null && data.stars === null && data.streak === null && data.prs === null
+        setError(allMissing)
+        setLoading(false)
+      })
+      .catch(err => {
+        console.error(err)
+        if (!mountedRef.current) return
+        setStats({ repos: null, stars: null, streak: null, prs: null })
+        setError(true)
+        setLoading(false)
+      })
   }, [])
 
+  useEffect(() => {
+    mountedRef.current = true
+    fetchStats()
+    return () => { mountedRef.current = false }
+  }, [fetchStats])
+
+  const unavailable = !loading && (error || (stats.repos === null && stats.stars === null && stats.streak === null && stats.prs === null))
+
   const displayStats = [
-    { label: 'Repos', value: stats.repos !== null ? stats.repos.toString() : '-', color: 'var(--blue-primary)' },
-    { label: 'Stars', value: stats.stars !== null ? stats.stars.toString() : '-', color: 'var(--amber)' },
-    { label: 'Streak', value: stats.streak !== null ? stats.streak : '-', color: 'var(--mint)' },
-    { label: 'PRs', value: stats.prs !== null ? stats.prs.toString() : '-', color: 'var(--purple)' },
+    { label: 'Repos', value: stats.repos !== null ? stats.repos.toString() : 'n/a', color: stats.repos !== null ? 'var(--blue-primary)' : 'var(--text-muted)' },
+    { label: 'Stars', value: stats.stars !== null ? stats.stars.toString() : 'n/a', color: stats.stars !== null ? 'var(--amber)' : 'var(--text-muted)' },
+    { label: 'Streak', value: stats.streak !== null ? stats.streak : 'n/a', color: stats.streak !== null ? 'var(--mint)' : 'var(--text-muted)' },
+    { label: 'PRs', value: stats.prs !== null ? stats.prs.toString() : 'n/a', color: stats.prs !== null ? 'var(--purple)' : 'var(--text-muted)' },
   ]
   return (
     <WidgetShell title="github_stats.json" accent="var(--amber)" style={{ animationDelay: '160ms' }}>
@@ -221,15 +244,48 @@ function GitHubStats() {
             border: '1px solid var(--border-light)',
             borderRadius: 6, padding: '6px 8px',
           }}>
-            <div style={{ fontSize: 15, fontFamily: 'var(--font-display)', fontWeight: 700, color: loading ? 'var(--text-muted)' : s.color, lineHeight: 1, transition: 'color 0.4s' }}>
+            <div style={{ fontSize: 15, fontFamily: 'var(--font-display)', fontWeight: 700, color: loading ? 'var(--text-muted)' : s.color, lineHeight: 1, minHeight: 15, display: 'flex', alignItems: 'center', transition: 'color 0.4s' }}>
               {loading
-                ? <span style={{ opacity: 0.35, animation: 'pulse 1.4s ease-in-out infinite', display: 'inline-block' }}>···</span>
-                : <CountUpNumber key={`${s.label}-${s.value}`} value={s.value} />}
+                ? <span className="skeleton-shimmer" style={{ display: 'inline-block', width: '60%', height: 12, borderRadius: 3 }} />
+                : s.value === 'n/a'
+                  ? <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-muted)' }}>n/a</span>
+                  : <CountUpNumber key={`${s.label}-${s.value}`} value={s.value} />}
             </div>
             <div style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginTop: 3 }}>{s.label}</div>
           </div>
         ))}
       </div>
+      {unavailable && (
+        <div style={{
+          marginTop: 8,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 6,
+          fontSize: 9.5,
+          fontFamily: 'var(--font-mono)',
+          color: 'var(--text-muted)',
+        }}>
+          <span>GitHub stats unavailable</span>
+          <button
+            type="button"
+            onClick={fetchStats}
+            style={{
+              background: 'var(--bg-window-alt)',
+              border: '1px solid var(--border-light)',
+              borderRadius: 4,
+              padding: '2px 7px',
+              fontSize: 9.5,
+              fontFamily: 'var(--font-mono)',
+              color: 'var(--blue-primary)',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
     </WidgetShell>
   )
 }
