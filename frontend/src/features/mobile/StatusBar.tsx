@@ -67,9 +67,15 @@ export default function StatusBar({ onOpenShade, transparent = false }: Props) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: transparent ? 'transparent' : 'var(--bg-topbar)',
+        background: transparent
+          ? 'color-mix(in srgb, var(--bg-topbar) 92%, transparent)'
+          : 'var(--bg-topbar)',
+        backdropFilter: transparent ? 'blur(12px)' : undefined,
+        WebkitBackdropFilter: transparent ? 'blur(12px)' : undefined,
         border: 'none',
-        borderBottom: transparent ? 'none' : '1px solid rgba(255,255,255,0.06)',
+        borderBottom: transparent
+          ? '1px solid rgba(255,255,255,0.08)'
+          : '1px solid rgba(255,255,255,0.06)',
         color: 'var(--text-topbar)',
         fontFamily: 'var(--font-mono)',
         fontSize: 11,
