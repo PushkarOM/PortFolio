@@ -1,3 +1,7 @@
+// Icon column width (88px) + divider (1px) + gap (16px)
+export const DESKTOP_ICON_COL_WIDTH = 88
+export const DESKTOP_ICON_GUTTER = DESKTOP_ICON_COL_WIDTH + 1 + 16
+
 interface IconDef {
   id: string
   label: string
@@ -103,7 +107,7 @@ export default function DesktopIcons({ onOpen }: Props) {
 
   return (
     <div style={{
-      width: 72,
+      width: DESKTOP_ICON_COL_WIDTH,
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
@@ -121,7 +125,8 @@ export default function DesktopIcons({ onOpen }: Props) {
           style={{
             background: 'none',
             border: 'none',
-            width: 60,
+            width: 80,
+            padding: '6px 4px',
             cursor: 'pointer',
             outline: 'none',
           }}
@@ -133,8 +138,11 @@ export default function DesktopIcons({ onOpen }: Props) {
             color: 'var(--text-primary)',
             textAlign: 'center',
             lineHeight: 1.2,
-            maxWidth: 56,
-            wordBreak: 'break-all',
+            maxWidth: '100%',
+            whiteSpace: 'nowrap',
+            wordBreak: 'normal',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
             opacity: 0.85,
           }}>
             {icon.label}

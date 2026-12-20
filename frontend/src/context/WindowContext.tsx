@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { soundService } from '../shared/services/soundService'
+import { DESKTOP_ICON_GUTTER } from '../features/desktop/components/DesktopIcons'
 
 export type WindowId = 'home' | 'projects' | 'experience' | 'skills' | 'resume' | 'contact' | 'studio' | 'terminal'
 
@@ -74,7 +75,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 40,
+    x: DESKTOP_ICON_GUTTER + 40,
     y: 60,
     width: 780,
     height: 480,
@@ -86,7 +87,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 80,
+    x: DESKTOP_ICON_GUTTER + 80,
     y: 90,
     width: 820,
     height: 520,
@@ -98,7 +99,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 120,
+    x: DESKTOP_ICON_GUTTER + 120,
     y: 120,
     width: 600,
     height: 460,
@@ -110,7 +111,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 160,
+    x: DESKTOP_ICON_GUTTER + 160,
     y: 150,
     width: 640,
     height: 440,
@@ -122,7 +123,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 200,
+    x: DESKTOP_ICON_GUTTER + 200,
     y: 80,
     width: 700,
     height: 550,
@@ -134,7 +135,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 240,
+    x: DESKTOP_ICON_GUTTER + 240,
     y: 180,
     width: 640,
     height: 420,
@@ -146,7 +147,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 100,
+    x: DESKTOP_ICON_GUTTER + 100,
     y: 240,
     width: 620,
     height: 380,
@@ -158,7 +159,7 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
     isMinimized: false,
     isMaximized: false,
     zIndex: 1,
-    x: 60,
+    x: DESKTOP_ICON_GUTTER + 60,
     y: 70,
     width: 850,
     height: 560,
