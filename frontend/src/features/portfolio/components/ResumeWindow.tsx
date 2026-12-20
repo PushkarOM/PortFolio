@@ -1,14 +1,34 @@
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
+import { getEmail, getPhone } from '../../../shared/utils/contact'
 
 export default function ResumeWindow() {
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
+  const [showPhone, setShowPhone] = useState(false)
+  const [copiedEmail, setCopiedEmail] = useState(false)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const email = useMemo(() => getEmail(), [])
+  const phone = useMemo(() => (showPhone ? getPhone() : ''), [showPhone])
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768)
     window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
   }, [])
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(email)
+      setCopiedEmail(true)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopiedEmail(false), 1600)
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: 'var(--bg-window)' }}>
@@ -78,8 +98,56 @@ export default function ResumeWindow() {
               # Contact
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-              <div>📞 +91-9993205227</div>
-              <div style={{ wordBreak: 'break-all' }}>✉️ pushkarchaturvedi42@gmail.com</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>📞</span>
+                {showPhone ? (
+                  <a href={`tel:${phone.replace(/-/g, '')}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                    {phone}
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowPhone(true)}
+                    style={{
+                      background: 'var(--bg-window)',
+                      border: '1px solid var(--border-light)',
+                      borderRadius: 4,
+                      padding: '2px 7px',
+                      fontSize: 10,
+                      fontFamily: 'var(--font-mono)',
+                      color: 'var(--blue-primary)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Show phone
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, flexWrap: 'wrap' }}>
+                <a
+                  href={`mailto:${email}`}
+                  style={{ color: 'inherit', textDecoration: 'none', wordBreak: 'break-all' }}
+                >
+                  ✉️ {email}
+                </a>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  style={{
+                    background: 'var(--bg-window)',
+                    border: '1px solid var(--border-light)',
+                    borderRadius: 4,
+                    padding: '1px 6px',
+                    fontSize: 9.5,
+                    fontFamily: 'var(--font-mono)',
+                    color: copiedEmail ? 'var(--mint)' : 'var(--text-secondary)',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  {copiedEmail ? 'Copied' : 'Copy'}
+                </button>
+              </div>
               <div style={{ wordBreak: 'break-all' }}>💻 github.com/PushkarOM</div>
               <div style={{ wordBreak: 'break-all' }}>💼 linkedin.com/in/pushkar-chaturvedi-a83778284</div>
             </div>

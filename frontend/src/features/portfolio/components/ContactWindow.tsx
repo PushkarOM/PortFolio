@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { portfolioApi } from '../../../shared/services/api'
+import { getEmail } from '../../../shared/utils/contact'
 
 export default function ContactWindow() {
   const [name, setName] = useState('')
@@ -9,13 +10,31 @@ export default function ContactWindow() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [emailError, setEmailError] = useState('')
+  const [copiedEmail, setCopiedEmail] = useState(false)
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
+  const contactEmail = useMemo(() => getEmail(), [])
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768)
     window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
   }, [])
+
+  const handleCopyEmail = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      await navigator.clipboard.writeText(contactEmail)
+      setCopiedEmail(true)
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopiedEmail(false), 1600)
+    } catch {
+      /* clipboard unavailable */
+    }
+  }
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -43,10 +62,10 @@ export default function ContactWindow() {
     transition: 'border-color 0.15s',
   }
 
-  const links = [
+  const links: { label: string; icon: string; value: string; color: string; href: string; copyable?: boolean }[] = [
     { label: 'GitHub', icon: '⌨️', value: 'github.com/PushkarOM', color: '#E2E8F0', href: 'https://github.com/PushkarOM' },
     { label: 'LinkedIn', icon: '💼', value: 'linkedin.com/in/pushkar-chaturvedi-a83778284', color: '#0A66C2', href: 'https://in.linkedin.com/in/pushkar-chaturvedi-a83778284' },
-    { label: 'Email', icon: '📬', value: 'pushkarchaturvedi42@gmail.com', color: '#2563EB', href: 'mailto:pushkarchaturvedi42@gmail.com' },
+    { label: 'Email', icon: '📬', value: contactEmail, color: '#2563EB', href: `mailto:${contactEmail}`, copyable: true },
   ]
 
   const handleSubmit = async () => {
@@ -166,10 +185,29 @@ export default function ContactWindow() {
             }}
           >
             <span style={{ fontSize: 18 }}>{link.icon}</span>
-            <div style={{ overflow: 'hidden' }}>
+            <div style={{ overflow: 'hidden', flex: 1 }}>
               <div style={{ fontSize: 12, fontFamily: 'var(--font-display)', fontWeight: 600, color: 'var(--text-primary)' }}>{link.label}</div>
               <div style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{link.value}</div>
             </div>
+            {link.copyable && (
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                style={{
+                  background: 'var(--bg-window-alt)',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 4,
+                  padding: '2px 7px',
+                  fontSize: 9.5,
+                  fontFamily: 'var(--font-mono)',
+                  color: copiedEmail ? 'var(--mint)' : 'var(--text-secondary)',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {copiedEmail ? 'Copied' : 'Copy'}
+              </button>
+            )}
           </div>
         ))}
 

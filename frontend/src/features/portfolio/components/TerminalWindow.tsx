@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, KeyboardEvent } from 'react'
 import { portfolioApi, Project, SkillCategory } from '../../../shared/services/api'
 import { useWindowManager } from '../../../context/WindowContext'
+import { getEmail } from '../../../shared/utils/contact'
 
 interface TermLine {
   type: 'prompt' | 'output' | 'error' | 'info' | 'success'
@@ -240,7 +241,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
       openWindow('contact')
       newLines.push(
         { type: 'success', content: '📬 Contact Info. Opening Contact Window...' },
-        { type: 'output', content: '   Email:    pushkarchaturvedi42@gmail.com' },
+        { type: 'output', content: `   Email:    ${getEmail()}` },
         { type: 'output', content: '   LinkedIn: linkedin.com/in/pushkar-chaturvedi-a83778284' },
         { type: 'output', content: '   Medium:   medium.com/@pushkarchaturvedi42' },
         { type: 'output', content: '   GitHub:   github.com/PushkarOM' }
