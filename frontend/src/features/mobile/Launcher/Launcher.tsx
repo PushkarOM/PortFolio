@@ -10,6 +10,7 @@ import type { MobileAppDef } from '../apps'
 
 interface Props {
   showNeko: boolean
+  resetSignal: number
   onLaunch: (app: MobileAppDef, origin: { x: number; y: number }) => void
   onOpenSearch: () => void
   onOpenShade: () => void
@@ -28,6 +29,7 @@ function isReducedMotion(): boolean {
 
 export default function Launcher({
   showNeko,
+  resetSignal,
   onLaunch,
   onOpenSearch,
   onOpenShade,
@@ -71,6 +73,18 @@ export default function Launcher({
     },
     [x]
   )
+
+  // Reset launcher smoothly back to page 0 (apps) whenever Home is pressed
+  const lastResetRef = useRef(resetSignal)
+  useEffect(() => {
+    if (resetSignal !== lastResetRef.current) {
+      lastResetRef.current = resetSignal
+      if (pageRef.current !== 0) {
+        snapToPage(0, false)
+      }
+      page0ScrollRef.current?.scrollTo({ top: 0, behavior: isReducedMotion() ? 'auto' : 'smooth' })
+    }
+  }, [resetSignal, snapToPage])
 
   // Keep pager offset aligned with viewport width across resizes and orientation changes
   useEffect(() => {

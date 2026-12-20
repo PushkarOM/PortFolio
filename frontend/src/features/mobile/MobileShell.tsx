@@ -43,6 +43,7 @@ export default function MobileShell({
   const [searchOpen, setSearchOpen] = useState(false)
   const [showNeko, setShowNeko] = useState(true)
   const [pendingProjectId, setPendingProjectId] = useState<string | null>(null)
+  const [launcherResetSignal, setLauncherResetSignal] = useState(0)
   const [showHint, setShowHint] = useState(false)
 
   // First-run launcher hint (shown once via localStorage)
@@ -112,6 +113,7 @@ export default function MobileShell({
     setShadeOpen(false)
     setRecentsOpen(false)
     setSearchOpen(false)
+    setLauncherResetSignal(s => s + 1)
     goHome()
   }, [goHome])
 
@@ -192,6 +194,7 @@ export default function MobileShell({
       {/* Launcher home screen */}
       <Launcher
         showNeko={showNeko && !hasVisibleApp}
+        resetSignal={launcherResetSignal}
         onLaunch={handleLaunchApp}
         onOpenSearch={handleOpenSearch}
         onOpenShade={handleOpenShade}
