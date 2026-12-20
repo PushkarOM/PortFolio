@@ -228,7 +228,7 @@ function BatteryIndicator() {
   )
 }
 
-function Clock() {
+function Clock({ isMobile }: { isMobile: boolean }) {
   const [time, setTime] = useState(new Date())
   useEffect(() => {
     const t = setInterval(() => setTime(new Date()), 1000)
@@ -237,9 +237,11 @@ function Clock() {
   const fmt = time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
   const day = time.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
   return (
-    <div style={{ textAlign: 'right' }}>
-      <div style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text-topbar)', lineHeight: 1.2 }}>{fmt}</div>
-      <div style={{ fontSize: 10, color: 'rgba(148,163,184,0.6)', lineHeight: 1.2 }}>{day}</div>
+    <div style={{ textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <div style={{ fontSize: 12, fontFamily: 'var(--font-mono)', color: 'var(--text-topbar)', lineHeight: 1.2, whiteSpace: 'nowrap' }}>{fmt}</div>
+      {!isMobile && (
+        <div style={{ fontSize: 10, color: 'rgba(148,163,184,0.6)', lineHeight: 1.2, whiteSpace: 'nowrap' }}>{day}</div>
+      )}
     </div>
   )
 }
@@ -513,7 +515,7 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
           )}
         </div>
 
-        <Clock />
+        <Clock isMobile={isMobile} />
       </div>
     </div>
   )
