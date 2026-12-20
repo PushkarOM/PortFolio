@@ -262,7 +262,7 @@ export default function StudioCMS() {
       }}>
         <form onSubmit={handleLoginSubmit} style={{
           background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid var(--border-window)',
+          border: '1px solid color-mix(in srgb, var(--text-terminal) 28%, transparent)',
           borderRadius: 12,
           padding: '30px 24px',
           width: '100%',
@@ -275,9 +275,9 @@ export default function StudioCMS() {
         }}>
           <div style={{ fontSize: 32, marginBottom: 4 }} className="float-a">🔒</div>
           <div style={{
-            fontSize: 14,
+            fontSize: 15,
             fontWeight: 700,
-            color: 'var(--text-primary)',
+            color: 'var(--text-terminal)',
             fontFamily: 'var(--font-display)',
             textAlign: 'center',
             letterSpacing: '0.02em',
@@ -285,17 +285,18 @@ export default function StudioCMS() {
             PushkarOS Studio CMS
           </div>
           <div style={{
-            fontSize: 10,
-            color: 'var(--text-terminal-dim)',
+            fontSize: 11,
+            color: 'var(--text-topbar)',
+            opacity: 0.78,
             textAlign: 'center',
-            lineHeight: 1.4,
+            lineHeight: 1.45,
             marginTop: -8,
           }}>
-            Please enter your administrator password to customize projects and settings.
+            Admin only. Sign in to edit this portfolio's content.
           </div>
 
           <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
-            <label style={{ fontSize: 9, color: 'var(--text-terminal-dim)', textTransform: 'uppercase' }}>Password</label>
+            <label style={{ fontSize: 9, color: 'var(--text-topbar)', opacity: 0.72, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Password</label>
             <input
               type="password"
               placeholder="••••••••"
@@ -305,7 +306,7 @@ export default function StudioCMS() {
               style={{
                 width: '100%',
                 background: 'rgba(0,0,0,0.3)',
-                border: '1px solid var(--border-light)',
+                border: '1px solid color-mix(in srgb, var(--text-terminal) 30%, transparent)',
                 borderRadius: 6,
                 padding: '10px 12px',
                 fontSize: 13,
@@ -332,6 +333,7 @@ export default function StudioCMS() {
           <button
             type="submit"
             disabled={loggingIn || !password}
+            className="cms-lock-submit"
             style={{
               width: '100%',
               background: 'var(--blue-primary)',
@@ -342,7 +344,8 @@ export default function StudioCMS() {
               fontSize: 12,
               fontWeight: 600,
               cursor: loggingIn || !password ? 'default' : 'pointer',
-              transition: 'background 0.15s',
+              opacity: loggingIn || !password ? 0.65 : 1,
+              transition: 'background 0.15s, opacity 0.15s',
               marginTop: 4,
             }}
             onMouseEnter={e => { if (!loggingIn && password) e.currentTarget.style.background = 'var(--blue-bright)' }}
@@ -372,7 +375,7 @@ export default function StudioCMS() {
         <div style={{
           fontSize: 10,
           fontFamily: 'var(--font-mono)',
-          color: 'var(--text-muted)',
+          color: 'var(--text-secondary)',
           textTransform: 'uppercase',
           letterSpacing: '0.08em',
           marginBottom: 12,

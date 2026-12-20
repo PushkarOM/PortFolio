@@ -604,6 +604,10 @@ body,
   border-radius: inherit;
 }
 
+[data-theme="matrix"] .cms-lock-submit {
+  color: var(--bg-topbar) !important;
+}
+
 /* Sidebar widgets staggered slide-in */
 @keyframes widgetSlideIn {
   from {
