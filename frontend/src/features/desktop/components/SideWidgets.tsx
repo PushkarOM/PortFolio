@@ -272,6 +272,7 @@ export function GitHubStats() {
         <div style={{
           marginTop: 8,
           display: 'flex',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 6,

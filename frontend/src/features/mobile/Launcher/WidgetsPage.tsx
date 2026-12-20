@@ -15,11 +15,12 @@ export default function WidgetsPage({ scrollRef }: Props) {
   return (
     <div
       ref={scrollRef}
-      className="mobile-scroll"
+      className="mobile-scroll mobile-widgets-fade"
       style={{
         width: '100%',
         height: '100%',
-        padding: '10px clamp(12px, 4vw, 20px) 24px clamp(12px, 4vw, 20px)',
+        padding: '14px clamp(12px, 4vw, 20px) 84px clamp(12px, 4vw, 20px)',
+        overscrollBehavior: 'contain',
         touchAction: 'pan-y',
       }}
     >
@@ -33,7 +34,7 @@ export default function WidgetsPage({ scrollRef }: Props) {
           gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
           gap: 'clamp(10px, 3vw, 14px)',
           alignContent: 'start',
-          alignItems: 'stretch',
+          alignItems: 'start',
         }}
       >
         <NowBuilding />
