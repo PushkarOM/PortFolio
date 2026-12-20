@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { soundService, MUSIC_TRACKS } from '../../../shared/services/soundService'
 import { subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 type Theme = 'aurora' | 'midnight' | 'retro' | 'matrix'
 
@@ -195,7 +196,7 @@ function AudioControlWidget() {
   )
 }
 
-function BatteryIndicator() {
+export function BatteryIndicator() {
   const [battery, setBattery] = useState<BatteryInfo | null>(null)
 
   useEffect(() => {
@@ -249,13 +250,7 @@ function Clock({ isMobile }: { isMobile: boolean }) {
 export default function TopBar({ activeSection, onSectionChange, theme, onThemeChange, minimizedSections }: Props) {
   const [themeOpen, setThemeOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768)
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isMobile = useIsMobile()
 
   // Close theme dropdown and mobile menu on outside click
   useEffect(() => {

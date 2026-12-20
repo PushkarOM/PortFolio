@@ -28,7 +28,7 @@ function WidgetShell({ title, children, accent = '#3B82F6', className, style }: 
   )
 }
 
-function Neofetch() {
+export function Neofetch() {
   const sysInfo = useMemo(() => getSystemInfo(), [])
   const [uptime, setUptime] = useState(0)
   const [now, setNow] = useState(() => new Date())
@@ -104,7 +104,7 @@ function Neofetch() {
   )
 }
 
-function NowBuilding() {
+export function NowBuilding() {
   const [items, setItems] = useState<NowBuildingItem[]>([])
 
   const loadData = async () => {
@@ -194,7 +194,7 @@ function LearningProgressBar({ pct, color }: { pct: number; color: string }) {
   )
 }
 
-function GitHubStats() {
+export function GitHubStats() {
   const [stats, setStats] = useState<{ repos: number | null; stars: number | null; streak: string | null; prs: number | null }>({
     repos: null, stars: null, streak: null, prs: null
   })
@@ -291,7 +291,7 @@ function GitHubStats() {
   )
 }
 
-function CurrentlyLearning() {
+export function CurrentlyLearning() {
   const [items, setItems] = useState<LearningItem[]>([])
 
   const loadData = async () => {
@@ -334,7 +334,7 @@ const CHAI_RECEIPTS = [
   '100% adrak, 0% invoice.',
 ]
 
-function ChaiCounter() {
+export function ChaiCounter() {
   const [count, setCount] = useState(0)
   const [receipt, setReceipt] = useState<string | null>(null)
   const [receiptIdx, setReceiptIdx] = useState(0)

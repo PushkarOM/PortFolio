@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { motion, useIsPresent } from 'framer-motion'
 import { useWindowManager, WindowId } from '../../context/WindowContext'
 import PixelDissolveOverlay from './PixelDissolveOverlay'
+import { useIsMobile } from '../hooks/useIsMobile'
 
 interface WindowFrameProps {
   id: WindowId
@@ -47,7 +48,7 @@ export default function WindowFrame({
   const [localHeight, setLocalHeight] = useState(height)
   const [localX, setLocalX] = useState(x)
   const [localY, setLocalY] = useState(y)
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
+  const isMobile = useIsMobile()
 
   const isDraggingRef = React.useRef(false)
   const posRef = React.useRef({ x, y })
@@ -68,14 +69,6 @@ export default function WindowFrame({
       setLocalY(y)
     }
   }, [x, y])
-
-  // Mobile screen responsiveness hook
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768)
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
 
   // Custom dragging handler using PointerEvents
   const handleDragPointerDown = (e: React.PointerEvent) => {

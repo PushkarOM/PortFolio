@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import MatrixRain from './MatrixRain'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 // ─── Colour helpers ──────────────────────────────────────────────────────────
 // We need per-theme opacity/color values because this component uses inline SVG
@@ -441,13 +442,7 @@ function PixelDoodles({ theme }: { theme: Theme }) {
 export default function DesktopBackground() {
   const theme = useCurrentTheme()
   const cfg = THEME_CONFIG[theme]
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768)
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isMobile = useIsMobile()
 
   const nearLitSet = useFlicker(TOTAL_NEAR)
   const farLitSet  = useFlicker(TOTAL_FAR)

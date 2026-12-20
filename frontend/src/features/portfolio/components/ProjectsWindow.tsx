@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { portfolioApi, Project } from '../../../shared/services/api'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   Production: { bg: 'rgba(37,99,235,0.12)', text: 'var(--mint)' },
@@ -12,14 +13,7 @@ export default function ProjectsWindow() {
   const [projects, setProjects] = useState<Project[]>([])
   const [selected, setSelected] = useState<Project | null>(null)
   const [filter, setFilter] = useState<string>('All')
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768)
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
+  const isMobile = useIsMobile()
 
   const loadProjects = async () => {
     try {

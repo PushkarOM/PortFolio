@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { portfolioApi } from '../../../shared/services/api'
 import { getEmail } from '../../../shared/utils/contact'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 export default function ContactWindow() {
   const [name, setName] = useState('')
@@ -12,14 +13,11 @@ export default function ContactWindow() {
   const [emailError, setEmailError] = useState('')
   const [copiedEmail, setCopiedEmail] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
+  const isMobile = useIsMobile()
   const contactEmail = useMemo(() => getEmail(), [])
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768)
-    window.addEventListener('resize', handleResize)
     return () => {
-      window.removeEventListener('resize', handleResize)
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
   }, [])

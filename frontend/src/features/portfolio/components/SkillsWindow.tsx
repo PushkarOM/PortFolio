@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { portfolioApi, SkillCategory } from '../../../shared/services/api'
 import { getThemeColor } from '../../../shared/utils/colorUtils'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 function AnimatedSkillRow({ skillName, level, color }: { skillName: string; level: number; color: string }) {
   const [filledCount, setFilledCount] = useState(0)
@@ -41,13 +42,7 @@ function AnimatedSkillRow({ skillName, level, color }: { skillName: string; leve
 
 export default function SkillsWindow() {
   const [categories, setCategories] = useState<SkillCategory[]>([])
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768)
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isMobile = useIsMobile()
 
   const loadSkills = async () => {
     try {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import DeveloperIllustration from './DeveloperIllustration'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 interface Props {
   onOpenTerminal: () => void
@@ -12,13 +13,7 @@ export default function HeroWindow({ onOpenTerminal, onOpenProjects }: Props) {
   const [roleIndex, setRoleIndex] = useState(0)
   const [displayed, setDisplayed] = useState('')
   const [typing, setTyping] = useState(true)
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768)
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  const isMobile = useIsMobile()
 
   useEffect(() => {
     const role = ROLES[roleIndex]

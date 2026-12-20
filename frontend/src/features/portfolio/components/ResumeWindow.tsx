@@ -2,9 +2,10 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { getEmail, getPhone } from '../../../shared/utils/contact'
+import { useIsMobile } from '../../../shared/hooks/useIsMobile'
 
 export default function ResumeWindow() {
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
+  const isMobile = useIsMobile()
   const [showPhone, setShowPhone] = useState(false)
   const [copiedEmail, setCopiedEmail] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -12,10 +13,7 @@ export default function ResumeWindow() {
   const phone = useMemo(() => (showPhone ? getPhone() : ''), [showPhone])
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768)
-    window.addEventListener('resize', handleResize)
     return () => {
-      window.removeEventListener('resize', handleResize)
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
   }, [])
