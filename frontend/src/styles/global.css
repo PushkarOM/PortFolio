@@ -651,3 +651,35 @@ body,
     animation: none !important;
   }
 }
+
+/* ── Mobile (Android shell) ── */
+.mobile-shell,
+.mobile-shell button,
+.mobile-shell a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-h-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mobile-h-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

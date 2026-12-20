@@ -110,6 +110,7 @@ class SoundService {
     this.isMuted = muted
     if (typeof window !== 'undefined') {
       localStorage.setItem('pushkar_os_sound_muted', String(muted))
+      window.dispatchEvent(new Event('pushkaros-audio-change'))
     }
     if (muted) {
       this.stopMusicLoop()
@@ -126,6 +127,7 @@ class SoundService {
     this.volume = Math.max(0, Math.min(1, vol))
     if (typeof window !== 'undefined') {
       localStorage.setItem('pushkar_os_sound_volume', String(this.volume))
+      window.dispatchEvent(new Event('pushkaros-audio-change'))
     }
   }
 
@@ -137,6 +139,7 @@ class SoundService {
     this.activeTrackId = trackId
     if (typeof window !== 'undefined') {
       localStorage.setItem('pushkar_os_sound_track', String(trackId))
+      window.dispatchEvent(new Event('pushkaros-audio-change'))
     }
     if (trackId === -1 || this.isMuted) {
       this.stopMusicLoop()

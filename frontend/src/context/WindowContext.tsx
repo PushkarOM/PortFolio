@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { useLocation, useNavigate } from 'react-router-dom'
 import { soundService } from '../shared/services/soundService'
 import { DESKTOP_ICON_GUTTER } from '../features/desktop/components/DesktopIcons'
+import { useIsMobile } from '../shared/hooks/useIsMobile'
 
 export type WindowId = 'home' | 'projects' | 'experience' | 'skills' | 'resume' | 'contact' | 'studio' | 'terminal'
 
@@ -28,6 +29,8 @@ interface WindowContextType {
   minimizeWindow: (id: WindowId) => void
   maximizeWindow: (id: WindowId) => void
   focusWindow: (id: WindowId) => void
+  goHome: () => void
+  closeAllWindows: () => void
   updateWindowPosition: (id: WindowId, x: number, y: number) => void
   updateWindowSize: (id: WindowId, width: number, height: number) => void
 }
@@ -168,12 +171,34 @@ const DEFAULT_WINDOWS: WindowInstance[] = [
 
 const WindowContext = createContext<WindowContextType | undefined>(undefined)
 
+function getWindowPath(id: WindowId, isMobile: boolean): string {
+  if (id === 'home' && isMobile) return '/home'
+  return WINDOW_TO_PATH[id] || '/'
+}
+
 export function WindowProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
-  const [windows, setWindows] = useState<WindowInstance[]>(DEFAULT_WINDOWS)
-  const [activeWindowId, setActiveWindowId] = useState<WindowId | null>('home')
-  const [maxZIndex, setMaxZIndex] = useState(2)
+  const isMobile = useIsMobile()
+  const isMobileRef = useRef(isMobile)
+  isMobileRef.current = isMobile
+
+  const [windows, setWindows] = useState<WindowInstance[]>(() => {
+    const mobileInitial =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(max-width: 767px), (max-height: 500px) and (pointer: coarse)').matches
+    if (mobileInitial) {
+      return DEFAULT_WINDOWS.map(w => ({ ...w, isOpen: false }))
+    }
+    return DEFAULT_WINDOWS
+  })
+  const [activeWindowId, setActiveWindowId] = useState<WindowId | null>(() => {
+    const mobileInitial =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(max-width: 767px), (max-height: 500px) and (pointer: coarse)').matches
+    return mobileInitial ? null : 'home'
+  })
+  const maxZIndexRef = useRef(2)
 
   const isInternalNavigationRef = useRef(false)
   const lastClickOriginRef = useRef<{ x: number; y: number } | null>(null)
@@ -194,14 +219,21 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
+    // On mobile, '/' is the launcher (no app open)
+    if (isMobileRef.current && location.pathname === '/') {
+      setActiveWindowId(null)
+      document.title = WINDOW_TITLES.home
+      setWindows(prev => prev.map(w => (w.isOpen ? { ...w, isMinimized: true } : w)))
+      return
+    }
+
     const targetId = PATH_TO_WINDOW[location.pathname] || 'home'
 
     if (WINDOW_TITLES[targetId]) {
       document.title = WINDOW_TITLES[targetId]
     }
 
-    const nextZ = maxZIndex + 1
-    setMaxZIndex(nextZ)
+    const nextZ = ++maxZIndexRef.current
     setActiveWindowId(targetId)
 
     setWindows(prev =>
@@ -211,19 +243,22 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
 
   // Helper to focus a window and navigate to its route
   const focusAndNavigate = (id: WindowId) => {
-    const targetPath = WINDOW_TO_PATH[id] || '/'
+    const targetPath = getWindowPath(id, isMobileRef.current)
     if (WINDOW_TITLES[id]) {
       document.title = WINDOW_TITLES[id]
     }
 
-    const nextZ = maxZIndex + 1
-    setMaxZIndex(nextZ)
+    const nextZ = ++maxZIndexRef.current
     setActiveWindowId(id)
 
     const currentOrigin = lastClickOriginRef.current ? { ...lastClickOriginRef.current } : undefined
 
     setWindows(prev =>
-      prev.map(w => (w.id === id ? { ...w, isOpen: true, isMinimized: false, zIndex: nextZ, spawnOrigin: currentOrigin || w.spawnOrigin } : w))
+      prev.map(w =>
+        w.id === id
+          ? { ...w, isOpen: true, isMinimized: false, zIndex: nextZ, spawnOrigin: currentOrigin || w.spawnOrigin }
+          : w
+      )
     )
 
     if (location.pathname !== targetPath) {
@@ -254,7 +289,7 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
       document.title = WINDOW_TITLES.home
       if (location.pathname !== '/') {
         isInternalNavigationRef.current = true
-        navigate('/')
+        navigate('/', { replace: isMobileRef.current })
       }
       return
     }
@@ -263,10 +298,10 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
     setActiveWindowId(highest.id)
     if (WINDOW_TITLES[highest.id]) document.title = WINDOW_TITLES[highest.id]
 
-    const targetPath = WINDOW_TO_PATH[highest.id] || '/'
+    const targetPath = getWindowPath(highest.id, isMobileRef.current)
     if (location.pathname !== targetPath) {
       isInternalNavigationRef.current = true
-      navigate(targetPath)
+      navigate(targetPath, { replace: isMobileRef.current })
     }
   }
 
@@ -281,18 +316,39 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
       setActiveWindowId(highest.id)
       if (WINDOW_TITLES[highest.id]) document.title = WINDOW_TITLES[highest.id]
 
-      const targetPath = WINDOW_TO_PATH[highest.id] || '/'
+      const targetPath = getWindowPath(highest.id, isMobileRef.current)
       if (location.pathname !== targetPath) {
         isInternalNavigationRef.current = true
-        navigate(targetPath)
+        navigate(targetPath, { replace: isMobileRef.current })
       }
     } else {
       setActiveWindowId(null)
       document.title = WINDOW_TITLES.home
       if (location.pathname !== '/') {
         isInternalNavigationRef.current = true
-        navigate('/')
+        navigate('/', { replace: isMobileRef.current })
       }
+    }
+  }
+
+  const goHome = () => {
+    setWindows(prev => prev.map(w => (w.isOpen ? { ...w, isMinimized: true } : w)))
+    setActiveWindowId(null)
+    document.title = WINDOW_TITLES.home
+    if (location.pathname !== '/') {
+      isInternalNavigationRef.current = true
+      navigate('/', { replace: false })
+    }
+  }
+
+  const closeAllWindows = () => {
+    soundService.playWindowClose()
+    setWindows(prev => prev.map(w => ({ ...w, isOpen: false, isMinimized: false })))
+    setActiveWindowId(null)
+    document.title = WINDOW_TITLES.home
+    if (location.pathname !== '/') {
+      isInternalNavigationRef.current = true
+      navigate('/', { replace: true })
     }
   }
 
@@ -318,6 +374,8 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
         minimizeWindow,
         maximizeWindow,
         focusWindow,
+        goHome,
+        closeAllWindows,
         updateWindowPosition,
         updateWindowSize,
       }}
