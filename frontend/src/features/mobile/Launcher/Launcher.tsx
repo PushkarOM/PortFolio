@@ -387,48 +387,61 @@ export default function Launcher({
 
       {/* Page indicator dots */}
       <div
-        role="tablist"
-        aria-label="Home screen pages"
         style={{
           display: 'flex',
-          alignItems: 'center',
           justifyContent: 'center',
-          gap: 10,
           padding: '4px 0 8px 0',
           flexShrink: 0,
         }}
       >
-        {[0, 1].map(idx => (
-          <button
-            key={idx}
-            type="button"
-            role="tab"
-            aria-selected={page === idx}
-            aria-label={idx === 0 ? 'Home apps page' : 'Widgets page'}
-            onClick={() => snapToPage(idx as 0 | 1, true)}
-            style={{
-              minWidth: 28,
-              height: 24,
-              border: 'none',
-              padding: 0,
-              background: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <span
+        <div
+          role="tablist"
+          aria-label="Home screen pages"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+            padding: '2px 8px',
+            borderRadius: 999,
+            background: 'color-mix(in srgb, var(--bg-topbar) 72%, transparent)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            border: '1px solid rgba(255,255,255,0.12)',
+          }}
+        >
+          {[0, 1].map(idx => (
+            <button
+              key={idx}
+              type="button"
+              role="tab"
+              aria-selected={page === idx}
+              aria-label={idx === 0 ? 'Home apps page' : 'Widgets page'}
+              onClick={() => snapToPage(idx as 0 | 1, true)}
               style={{
-                width: page === idx ? 18 : 7,
-                height: 7,
-                borderRadius: 999,
-                background: page === idx ? 'var(--blue-primary)' : 'var(--border-window)',
-                transition: 'width 0.2s ease, background-color 0.2s ease',
+                minWidth: 24,
+                height: 20,
+                border: 'none',
+                padding: 0,
+                background: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
               }}
-            />
-          </button>
-        ))}
+            >
+              <span
+                style={{
+                  width: page === idx ? 18 : 7,
+                  height: 7,
+                  borderRadius: 999,
+                  background: page === idx ? 'var(--blue-sky)' : 'rgba(255,255,255,0.5)',
+                  transition: 'width 0.2s ease, background-color 0.2s ease',
+                }}
+              />
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Favorites Dock + perched Neko */}

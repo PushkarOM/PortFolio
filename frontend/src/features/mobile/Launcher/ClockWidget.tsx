@@ -58,7 +58,6 @@ export default function ClockWidget({ compact = false }: { compact?: boolean }) 
         }}
       >
         <span>{dateStr}</span>
-        <span aria-hidden="true" style={{ opacity: 0.45 }}>·</span>
         <span
           style={{
             display: 'inline-flex',

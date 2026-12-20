@@ -94,7 +94,7 @@ const THEME_CONFIG: Record<Theme, {
 // fontSize=90 in a 200-unit tall viewBox means the text body is ~45% of the strip
 // height, so the upper half of each letter clears the tallest near buildings.
 
-function HorizonWordmark({ theme }: { theme: Theme }) {
+function HorizonWordmark({ theme, isMobile }: { theme: Theme; isMobile?: boolean }) {
   const cfg = THEME_CONFIG[theme]
   return (
     <text
@@ -104,10 +104,10 @@ function HorizonWordmark({ theme }: { theme: Theme }) {
       dominantBaseline="auto"
       style={{
         fontFamily: 'var(--font-pixel)',
-        fontSize: 90,
+        fontSize: isMobile ? 74 : 90,
         fill: cfg.wordmarkFill,
         opacity: cfg.wordmarkOpacity,
-        letterSpacing: 6,
+        letterSpacing: isMobile ? 4 : 6,
         userSelect: 'none',
       }}
     >
@@ -500,11 +500,11 @@ export default function DesktopBackground() {
         <svg
           viewBox="0 -80 1000 280"
           width="100%"
-          height={isMobile ? '220' : '280'}
-          preserveAspectRatio={isMobile ? 'xMidYMax slice' : 'xMidYMax meet'}
+          height={isMobile ? '130' : '280'}
+          preserveAspectRatio="xMidYMax meet"
           style={{
             position: 'absolute',
-            bottom: isMobile ? 'calc(148px + env(safe-area-inset-bottom))' : 0,
+            bottom: isMobile ? 'calc(132px + env(safe-area-inset-bottom))' : 0,
             left: 0,
             right: 0,
             pointerEvents: 'none',
@@ -512,7 +512,7 @@ export default function DesktopBackground() {
             transformOrigin: 'bottom center',
           }}
         >
-          <HorizonWordmark theme={theme} />
+          <HorizonWordmark theme={theme} isMobile={isMobile} />
         </svg>
       </div>
 
@@ -552,13 +552,15 @@ export default function DesktopBackground() {
         />
       </div>
 
-      {/* Layer 2 — pixel-art doodle sprites */}
-      <div
-        ref={doodleRef}
-        style={{ position: 'absolute', inset: 0, willChange: 'transform' }}
-      >
-        <PixelDoodles theme={theme} />
-      </div>
+      {/* Layer 2 — pixel-art doodle sprites (hidden on mobile launcher to avoid colliding with icons/clock) */}
+      {!isMobile && (
+        <div
+          ref={doodleRef}
+          style={{ position: 'absolute', inset: 0, willChange: 'transform' }}
+        >
+          <PixelDoodles theme={theme} />
+        </div>
+      )}
     </div>
   )
 }
