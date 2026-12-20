@@ -242,16 +242,16 @@ function SkylineLayer({
     <svg
       viewBox="0 0 1000 200"
       width="100%"
-      height="200"
-      preserveAspectRatio="xMidYMax meet"
+      height={isMobile ? '170' : '200'}
+      preserveAspectRatio={isMobile ? 'xMidYMax slice' : 'xMidYMax meet'}
       style={{
         position: 'absolute',
-        bottom: 0,
+        bottom: isMobile ? 'calc(48px + env(safe-area-inset-bottom))' : 0,
         left: 0,
         right: 0,
         pointerEvents: 'none',
         opacity,
-        transform: isMobile ? 'scale(1.75)' : 'none',
+        transform: 'none',
         transformOrigin: 'bottom center',
       }}
     >
@@ -500,15 +500,15 @@ export default function DesktopBackground() {
         <svg
           viewBox="0 -80 1000 280"
           width="100%"
-          height="280"
-          preserveAspectRatio="xMidYMax meet"
+          height={isMobile ? '220' : '280'}
+          preserveAspectRatio={isMobile ? 'xMidYMax slice' : 'xMidYMax meet'}
           style={{
             position: 'absolute',
-            bottom: 0,
+            bottom: isMobile ? 'calc(148px + env(safe-area-inset-bottom))' : 0,
             left: 0,
             right: 0,
             pointerEvents: 'none',
-            transform: isMobile ? 'scale(1.65)' : 'none',
+            transform: 'none',
             transformOrigin: 'bottom center',
           }}
         >

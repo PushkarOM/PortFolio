@@ -4,6 +4,8 @@ import DesktopBackground from '../desktop/components/DesktopBackground'
 import StatusBar from './StatusBar'
 import NavBar from './NavBar'
 import AppScreen from './AppScreen'
+import Launcher from './Launcher/Launcher'
+import type { MobileAppDef } from './apps'
 import HeroWindow from '../portfolio/components/HeroWindow'
 import TerminalWindow from '../portfolio/components/TerminalWindow'
 import ProjectsWindow from '../portfolio/components/ProjectsWindow'
@@ -58,6 +60,19 @@ export default function MobileShell({
     [activeWindowId, closeWindow]
   )
 
+  const handleLaunchApp = useCallback(
+    (app: MobileAppDef, _origin: { x: number; y: number }) => {
+      if (app.href) {
+        window.open(app.href, '_blank', 'noopener,noreferrer')
+        return
+      }
+      if (app.windowId) {
+        openWindow(app.windowId)
+      }
+    },
+    [openWindow]
+  )
+
   return (
     <div
       className="desktop-grid desktop-reveal mobile-shell"
@@ -78,7 +93,15 @@ export default function MobileShell({
         transparent={!hasVisibleApp}
       />
 
-      {/* Full-screen app container (launcher added in Phase 2) */}
+      {/* Launcher home screen */}
+      <Launcher
+        showNeko={!hasVisibleApp}
+        onLaunch={handleLaunchApp}
+        onOpenSearch={() => {}}
+        onOpenShade={() => {}}
+      />
+
+      {/* Full-screen app container */}
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 20 }}>
         <AnimatePresence>
           {visibleWindows.map(win => {

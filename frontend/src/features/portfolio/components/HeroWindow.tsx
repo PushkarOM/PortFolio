@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import DeveloperIllustration from './DeveloperIllustration'
 import { useIsMobile } from '../../../shared/hooks/useIsMobile'
+import { HERO_STATUS } from '../../../shared/utils/constants'
 
 interface Props {
   onOpenTerminal: () => void
@@ -197,9 +198,9 @@ export default function HeroWindow({ onOpenTerminal, onOpenProjects }: Props) {
             flexWrap: 'wrap',
           }}>
             {[
-              { label: 'Location', value: '📍 India' },
-              { label: 'Status', value: '🟢 Open to Work' },
-              { label: 'Focus', value: '🤖 AI/ML + FullStack' },
+              { label: 'Location', value: `📍 ${HERO_STATUS.location}` },
+              { label: 'Status', value: `🟢 ${HERO_STATUS.status}` },
+              { label: 'Focus', value: `🤖 ${HERO_STATUS.focus}` },
             ].map(item => (
               <div key={item.label}>
                 <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 2 }}>{item.label}</div>

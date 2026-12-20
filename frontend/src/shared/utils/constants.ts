@@ -132,3 +132,9 @@ export const DEFAULT_LEARNING: LearningItem[] = [
   { id: '2', name: 'Kubernetes Operator Pattern', pct: 30, color: 'var(--blue-bright)' },
   { id: '3', name: 'CUDA C++ Memory Architecture', pct: 65, color: 'var(--cyan)' },
 ];
+
+export const HERO_STATUS = {
+  location: 'India',
+  status: 'Open to Work',
+  focus: 'AI/ML + FullStack',
+} as const;
