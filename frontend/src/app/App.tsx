@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import DesktopBackground from '../features/desktop/components/DesktopBackground'
 import BootScreen from '../features/desktop/components/BootScreen'
@@ -17,6 +17,7 @@ import WindowFrame from '../shared/components/WindowFrame'
 import NekoKat from '../features/desktop/components/NekoKat'
 import LockScreen from '../features/desktop/components/LockScreen'
 import { useWindowManager, WindowId } from '../context/WindowContext'
+import { portfolioApi } from '../shared/services/api'
 
 // F3: Lazy-load StudioCMS — it's heavy and only needed when the user opens it
 const StudioCMS = lazy(() => import('../features/cms/components/StudioCMS'))
@@ -53,6 +54,25 @@ export default function App() {
   const [bootDone, setBootDone] = useState(false)
   const [theme, setTheme] = useState<Theme>('aurora')
   const [isMobile, setIsMobile] = useState(false)
+  const visitTrackedRef = useRef(false)
+
+  // Track daily visitor once per UTC day across both desktop and mobile
+  useEffect(() => {
+    if (visitTrackedRef.current) return
+    visitTrackedRef.current = true
+
+    const today = new Date().toISOString().slice(0, 10)
+    const lastVisit = localStorage.getItem('pushkaros_last_visit')
+    if (lastVisit === today) return
+
+    portfolioApi.recordChaiVisit()
+      .then(({ synced }) => {
+        if (synced) {
+          localStorage.setItem('pushkaros_last_visit', today)
+        }
+      })
+      .catch(err => console.error('Failed to record daily visit:', err))
+  }, [])
 
   const {
     windows,
@@ -81,9 +101,9 @@ export default function App() {
     }
   }, [])
 
-  // Stable derived value — avoids re-computing on every render
+  // Stable derived value (empty when no window is focused)
   const activeNavSection = useMemo(() => {
-    if (!activeWindowId) return 'Home'
+    if (!activeWindowId) return ''
     switch (activeWindowId) {
       case 'home': return 'Home'
       case 'projects': return 'Projects'
@@ -91,9 +111,28 @@ export default function App() {
       case 'skills': return 'Skills'
       case 'resume': return 'Resume'
       case 'contact': return 'Contact'
-      default: return 'Home'
+      default: return ''
     }
   }, [activeWindowId])
+
+  const minimizedSections = useMemo(() => {
+    const idToSection: Partial<Record<WindowId, string>> = {
+      home: 'Home',
+      projects: 'Projects',
+      experience: 'Experience',
+      skills: 'Skills',
+      resume: 'Resume',
+      contact: 'Contact',
+    }
+    const set = new Set<string>()
+    for (const w of windows) {
+      if (w.isOpen && w.isMinimized) {
+        const section = idToSection[w.id]
+        if (section) set.add(section)
+      }
+    }
+    return set
+  }, [windows])
 
   const handleNavClick = useCallback((section: string) => {
     const sectionToWindowId: Record<string, WindowId> = {
@@ -157,6 +196,7 @@ export default function App() {
             onSectionChange={handleNavClick}
             theme={theme}
             onThemeChange={handleThemeChange}
+            minimizedSections={minimizedSections}
           />
 
           {/* Main workspace */}
@@ -177,7 +217,9 @@ export default function App() {
             )}
 
             {/* Center: Main desktop area */}
-            <div style={{
+            <div
+              data-desktop-canvas
+              style={{
               flex: 1,
               display: 'flex',
               flexDirection: 'column',
@@ -269,7 +311,7 @@ export default function App() {
                       height={win.height}
                       spawnOrigin={win.spawnOrigin}
                     >
-                      <div style={{ pointerEvents: 'auto', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                      <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                         {renderContent()}
                       </div>
                     </WindowFrame>

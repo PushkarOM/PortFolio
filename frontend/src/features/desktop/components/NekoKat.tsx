@@ -29,29 +29,106 @@ const CANVAS_H = 128
 const SCALE    = 0.68 // Fits ~105px frames into ~72px visual size with ample headroom for floating heart
 
 // Frame intervals (ms)
-const IDLE_INTERVAL   = 380
+const IDLE_INTERVAL   = 260
 const WALK_INTERVAL   = 140
 const HAPPY_INTERVAL  = 150
 
-// Idle static pause range (ms) — cat sits calmly static between subtle twitches
-const IDLE_PAUSE_MIN  = 2800
-const IDLE_PAUSE_MAX  = 4800
+// Idle pause range (ms) between idle micro-animations
+const IDLE_PAUSE_MIN  = 1100
+const IDLE_PAUSE_MAX  = 2400
 
 // Physics constants
 const START_THRESHOLD = 150  // Wake up & start walking when cursor moves > 150px away
-const STOP_THRESHOLD  = 88   // Stop walking & sit 88px away from cursor (generous buffer distance)
+const STOP_THRESHOLD  = 88   // Stop walking & sit 88px away from cursor
+const REST_START_DIST = 6    // Walk back to rest spot if nudged > 6px away
+const REST_STOP_DIST  = 4    // Settle snugly at the bottom-right resting spot
 const MAX_SPEED       = 3.2  // Max speed (px/frame)
 const APPROACH_RATE   = 0.13 // Deceleration rate near target
 const FLIP_DEADZONE   = 4    // Deadzone to prevent rapid facing flips
 
+// Roaming zone padding relative to [data-desktop-canvas]
+const CAT_HALF_W         = 36 // Keeps sprite clear of DesktopIcons and SideWidgets edges
+const CAT_HEAD_CLEARANCE = 56 // Keeps cat ears inside the bottom half of the canvas
+const DOCK_CLEARANCE     = 20 // Extra gap above the dock row for magnified hover icons
+
+interface RoamBounds {
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
+  zoneLeft: number
+  zoneRight: number
+  zoneMidY: number
+  zoneBottom: number
+}
+
+function getRestPoint(bounds: RoamBounds) {
+  return {
+    x: Math.max(bounds.minX, bounds.maxX - 12),
+    y: Math.max(bounds.minY, bounds.maxY - 6),
+  }
+}
+
+function isPointerInZone(x: number, y: number, bounds: RoamBounds) {
+  return x >= bounds.zoneLeft && x <= bounds.zoneRight && y >= bounds.zoneMidY && y <= bounds.zoneBottom
+}
+
+function measureRoamBounds(): RoamBounds {
+  const zone = document.querySelector('[data-desktop-canvas]')
+  if (zone) {
+    const rect = zone.getBoundingClientRect()
+    const rawMinX = rect.left + CAT_HALF_W
+    const rawMaxX = rect.right - CAT_HALF_W
+    const centerX = (rect.left + rect.right) / 2
+    const minX = rawMinX <= rawMaxX ? rawMinX : centerX
+    const maxX = rawMinX <= rawMaxX ? rawMaxX : centerX
+    const zoneMidY = rect.top + rect.height * 0.5
+    const maxY = Math.max(rect.top + CAT_HEAD_CLEARANCE, rect.bottom - DOCK_CLEARANCE)
+    const minY = Math.min(maxY, zoneMidY + CAT_HEAD_CLEARANCE)
+    return {
+      minX,
+      maxX,
+      minY,
+      maxY,
+      zoneLeft: rect.left,
+      zoneRight: rect.right,
+      zoneMidY,
+      zoneBottom: rect.bottom,
+    }
+  }
+
+  const winW = window.innerWidth
+  const winH = window.innerHeight
+  const topY = 36
+  const dockTop = winH - 68
+  const zoneMidY = topY + (dockTop - topY) * 0.5
+  const maxY = dockTop - DOCK_CLEARANCE
+  const minY = Math.min(maxY, zoneMidY + CAT_HEAD_CLEARANCE)
+  return {
+    minX: CAT_HALF_W,
+    maxX: Math.max(CAT_HALF_W, winW - CAT_HALF_W),
+    minY,
+    maxY,
+    zoneLeft: 0,
+    zoneRight: winW,
+    zoneMidY,
+    zoneBottom: dockTop,
+  }
+}
+
 export default function NekoKat() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const imagesRef = useRef<Record<string, HTMLImageElement>>({})
+  const boundsRef = useRef<RoamBounds>({
+    minX: 120, maxX: 800, minY: 400, maxY: 600,
+    zoneLeft: 80, zoneRight: 840, zoneMidY: 344, zoneBottom: 620,
+  })
+  const pointerInsideRef = useRef(false)
 
   // Cat world position (feet baseline center)
   const posRef = useRef({
-    x: typeof window !== 'undefined' ? window.innerWidth * 0.15 : 200,
-    y: typeof window !== 'undefined' ? window.innerHeight * 0.65 : 400,
+    x: typeof window !== 'undefined' ? window.innerWidth * 0.45 : 400,
+    y: typeof window !== 'undefined' ? window.innerHeight * 0.78 : 500,
   })
 
   // Cursor target position
@@ -62,10 +139,10 @@ export default function NekoKat() {
   const stepRef              = useRef(0)
   const stepMsRef            = useRef(0)
   const happyElapsedRef      = useRef(0)
-  const isIdlePausingRef     = useRef(true) // Start in calm static pose
+  const isIdlePausingRef     = useRef(false) // Start with idle animation running
   const idlePauseMsRef       = useRef(0)
-  const idlePauseDurationRef = useRef(3000)
-  const flipRef              = useRef(false) // true = facing left
+  const idlePauseDurationRef = useRef(1800)
+  const flipRef              = useRef(true) // true = facing left toward the center canvas
 
   const rafRef    = useRef<number | null>(null)
   const lastTsRef = useRef(0)
@@ -76,6 +153,35 @@ export default function NekoKat() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.imageSmoothingEnabled = false
+
+    // Keep roaming bounds synced with the center desktop canvas (excludes apps, widgets, and dock)
+    const clampPos = (bounds: RoamBounds) => {
+      posRef.current.x = Math.max(bounds.minX, Math.min(bounds.maxX, posRef.current.x))
+      posRef.current.y = Math.max(bounds.minY, Math.min(bounds.maxY, posRef.current.y))
+    }
+
+    const updateBounds = () => {
+      const next = measureRoamBounds()
+      boundsRef.current = next
+      clampPos(next)
+      if (pointerInsideRef.current) {
+        pointerInsideRef.current = isPointerInZone(targetRef.current.x, targetRef.current.y, next)
+      }
+    }
+
+    updateBounds()
+    // Spawn resting in the bottom-right corner of the roaming zone
+    const initialRest = getRestPoint(boundsRef.current)
+    posRef.current.x = initialRest.x
+    posRef.current.y = initialRest.y
+    targetRef.current = { x: initialRest.x, y: initialRest.y }
+
+    const zoneEl = document.querySelector('[data-desktop-canvas]')
+    const resizeObserver = zoneEl && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(updateBounds)
+      : null
+    if (resizeObserver && zoneEl) resizeObserver.observe(zoneEl)
+    window.addEventListener('resize', updateBounds)
 
     // Preload all frame images
     ALL_PATHS.forEach(path => {
@@ -95,12 +201,23 @@ export default function NekoKat() {
         const dh = Math.round(idle1.height * SCALE)
         ctx.drawImage(idle1, Math.round((CANVAS_W - dw) / 2), Math.round(CANVAS_H - dh), dw, dh)
       }
-      return
+      const cx = Math.round(posRef.current.x - CANVAS_W / 2)
+      const cy = Math.round(posRef.current.y - CANVAS_H)
+      canvas.style.transform = `translate(${cx}px, ${cy}px)`
+      return () => {
+        if (resizeObserver) resizeObserver.disconnect()
+        window.removeEventListener('resize', updateBounds)
+      }
     }
 
     // Pointer move updates target ref silently (0 re-renders)
     const onMove = (e: PointerEvent) => {
       targetRef.current = { x: e.clientX, y: e.clientY }
+      pointerInsideRef.current = isPointerInZone(e.clientX, e.clientY, boundsRef.current)
+    }
+
+    const onLeave = () => {
+      pointerInsideRef.current = false
     }
 
     // Main RAF Animation & Physics Loop
@@ -108,21 +225,24 @@ export default function NekoKat() {
       const dt = Math.min(ts - lastTsRef.current, 64)
       lastTsRef.current = ts
 
-      const winW = typeof window !== 'undefined' ? window.innerWidth : 1200
-      const winH = typeof window !== 'undefined' ? window.innerHeight : 800
-
-      // Viewport & TopBar boundaries:
-      // TopBar is 36px high; cat is ~65px tall. Clamping pos.y >= 102px keeps cat ears strictly below TopBar.
-      const TOPBAR_MIN_Y = 102
-      const SCREEN_MARGIN_X = 40
-      const SCREEN_MARGIN_BOTTOM = 24
-
+      const bounds = boundsRef.current
       const pos    = posRef.current
       const rawTarget = targetRef.current
+      const trackingCursor = pointerInsideRef.current
 
-      // Clamped target destination inside valid desktop area
-      const targetX = Math.max(SCREEN_MARGIN_X, Math.min(winW - SCREEN_MARGIN_X, rawTarget.x))
-      const targetY = Math.max(TOPBAR_MIN_Y, Math.min(winH - SCREEN_MARGIN_BOTTOM, rawTarget.y))
+      // Keep cat strictly inside the bottom half of the center desktop canvas
+      clampPos(bounds)
+
+      // Follow cursor when inside the bottom half; otherwise sit in the bottom-right corner
+      const rest = getRestPoint(bounds)
+      const targetX = trackingCursor
+        ? Math.max(bounds.minX, Math.min(bounds.maxX, rawTarget.x))
+        : rest.x
+      const targetY = trackingCursor
+        ? Math.max(bounds.minY, Math.min(bounds.maxY, rawTarget.y))
+        : rest.y
+      const startThreshold = trackingCursor ? START_THRESHOLD : REST_START_DIST
+      const stopThreshold  = trackingCursor ? STOP_THRESHOLD  : REST_STOP_DIST
 
       const dx     = targetX - pos.x
       const dy     = targetY - pos.y
@@ -140,25 +260,30 @@ export default function NekoKat() {
 
           if (nextStep >= HAPPY_FRAMES.length) {
             // Happy sequence complete -> return to WALK or IDLE
-            const nextState: CatState = dist > START_THRESHOLD ? 'WALK' : 'IDLE'
+            const nextState: CatState = dist > startThreshold ? 'WALK' : 'IDLE'
             stateRef.current             = nextState
             stepRef.current              = 0
             stepMsRef.current            = 0
             happyElapsedRef.current      = 0
-            isIdlePausingRef.current     = true
+            isIdlePausingRef.current     = false
             idlePauseMsRef.current       = 0
-            idlePauseDurationRef.current = 2000
+            idlePauseDurationRef.current = 1400
           } else {
             stepRef.current = nextStep
           }
         }
       } else if (currentState === 'WALK') {
-        // Check if reached cursor
-        if (dist < STOP_THRESHOLD) {
+        // Check if reached target (cursor buffer or resting spot)
+        if (dist <= stopThreshold) {
+          if (!trackingCursor) {
+            pos.x = rest.x
+            pos.y = rest.y
+            flipRef.current = true
+          }
           stateRef.current             = 'IDLE'
           stepRef.current              = 0
           stepMsRef.current            = 0
-          isIdlePausingRef.current     = true
+          isIdlePausingRef.current     = false
           idlePauseMsRef.current       = 0
           idlePauseDurationRef.current = IDLE_PAUSE_MIN + Math.random() * (IDLE_PAUSE_MAX - IDLE_PAUSE_MIN)
         } else {
@@ -167,9 +292,8 @@ export default function NekoKat() {
           pos.x += (dx / dist) * spd
           pos.y += (dy / dist) * spd
 
-          // Clamp position strictly within desktop bounds
-          pos.x = Math.max(SCREEN_MARGIN_X, Math.min(winW - SCREEN_MARGIN_X, pos.x))
-          pos.y = Math.max(TOPBAR_MIN_Y, Math.min(winH - SCREEN_MARGIN_BOTTOM, pos.y))
+          // Clamp position strictly within the bottom-half canvas bounds
+          clampPos(bounds)
 
           // Facing direction with deadzone
           if (dx > FLIP_DEADZONE) flipRef.current = false
@@ -184,7 +308,7 @@ export default function NekoKat() {
         }
       } else {
         // ─── IDLE state (Static sitting + periodic micro-animations) ───
-        if (dist > START_THRESHOLD) {
+        if (dist > startThreshold) {
           stateRef.current  = 'WALK'
           stepRef.current   = 0
           stepMsRef.current = 0
@@ -289,11 +413,15 @@ export default function NekoKat() {
     }
 
     window.addEventListener('pointermove', onMove, { passive: true })
+    document.addEventListener('pointerleave', onLeave)
     lastTsRef.current = performance.now()
     rafRef.current = requestAnimationFrame(tick)
 
     return () => {
       window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('pointerleave', onLeave)
+      window.removeEventListener('resize', updateBounds)
+      if (resizeObserver) resizeObserver.disconnect()
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
     }
   }, [])

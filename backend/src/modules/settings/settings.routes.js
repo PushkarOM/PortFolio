@@ -11,14 +11,15 @@ const ALLOWED_SETTING_KEYS = new Set([
   'statusText',
   'nowBuilding',
   'learningLog',
-  'coffeeDate', // legacy key, kept for backward compatibility; coffeeCount now lives in its own route
 ]);
 
-const coffeeLimiter = rateLimit({
+const chaiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10, // generous, this is a low-stakes public counter
   message: { message: 'Too many requests, slow down.' },
 });
+
+const getUtcDateKey = () => new Date().toISOString().slice(0, 10);
 
 // Get settings
 router.get('/', async (req, res) => {
@@ -36,7 +37,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Update setting keys — admin only, allowlisted keys only.
+// Update setting keys (admin only, allowlisted keys only).
 router.post('/', authMiddleware, async (req, res) => {
   const settingsObj = req.body;
   const keys = Object.keys(settingsObj);
@@ -62,29 +63,29 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 });
 
-// Public, rate-limited "cups today" counter. Keyed per calendar day so it
-// resets automatically and increments atomically (no read-then-write race).
-router.get('/coffee-count', async (req, res) => {
+// Public, rate-limited daily "Cutting Chai" visitor counter. Keyed per UTC
+// calendar day so client and server agree and increments are atomic.
+router.get('/chai-count', async (req, res) => {
   try {
-    const today = new Date().toDateString();
-    const doc = await Settings.findOne({ key: `coffeeCount:${today}` });
+    const today = getUtcDateKey();
+    const doc = await Settings.findOne({ key: `chaiCount:${today}` });
     res.json({ count: doc?.value ?? 0 });
   } catch (err) {
-    res.status(500).json({ message: 'Error fetching coffee count' });
+    res.status(500).json({ message: 'Error fetching chai count' });
   }
 });
 
-router.post('/coffee-count', coffeeLimiter, async (req, res) => {
+router.post('/chai-count', chaiLimiter, async (req, res) => {
   try {
-    const today = new Date().toDateString();
+    const today = getUtcDateKey();
     const doc = await Settings.findOneAndUpdate(
-      { key: `coffeeCount:${today}` },
+      { key: `chaiCount:${today}` },
       { $inc: { value: 1 } },
       { upsert: true, new: true }
     );
     res.json({ count: doc.value });
   } catch (err) {
-    res.status(500).json({ message: 'Error updating coffee count' });
+    res.status(500).json({ message: 'Error updating chai count' });
   }
 });
 

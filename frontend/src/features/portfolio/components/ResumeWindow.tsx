@@ -168,7 +168,7 @@ export default function ResumeWindow() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
                 <div>
                   <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Data & Backend Engineering Intern</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8 }}>— Inventlix (Remote)</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 8 }}>at Inventlix (Remote)</span>
                 </div>
                 <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>May 2025 – Jul 2025</span>
               </div>
@@ -191,7 +191,7 @@ export default function ResumeWindow() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    RepoSage — Agentic RAG Codebase Assistant
+                    RepoSage: Agentic RAG Codebase Assistant
                   </div>
                   <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Completed</span>
                 </div>
@@ -210,7 +210,7 @@ export default function ResumeWindow() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    SkillSwap — Community Learning Platform
+                    SkillSwap: Community Learning Platform
                   </div>
                   <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Ongoing</span>
                 </div>
@@ -228,7 +228,7 @@ export default function ResumeWindow() {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    EmotionSense — Multimodal Emotion Assistant
+                    EmotionSense: Multimodal Emotion Assistant
                   </div>
                   <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>Completed</span>
                 </div>

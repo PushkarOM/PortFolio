@@ -21,7 +21,6 @@ PortFolio/
 │       │   └── utils/      # constants.ts — DEFAULT_* fallback data arrays
 │       └── styles/        # global.css
 ├── backend/               # Express/Mongoose API (Vercel Service)
-│   ├── seed.js            # One-time DB seed script — requires ADMIN_INITIAL_PASSWORD env var
 │   └── src/
 │       ├── app.js         # Express app: CORS, JSON, route binding
 │       ├── server.js      # Entry point: validates ENV, connects DB, starts HTTP server
@@ -57,8 +56,7 @@ Frontend hot-reloads automatically. Backend uses `node --watch`.
 - `frontend/src/shared/services/api.ts` — central API layer. All backend calls go here. GET requests fall back to localStorage when offline; POST/DELETE mutations surface errors to the caller.
 - `frontend/src/shared/types/index.ts` — canonical TypeScript interfaces (Project, Experience, etc). Import types from here — NOT from `api.ts` or `constants.ts` — to avoid circular imports.
 - `frontend/src/shared/utils/constants.ts` — static fallback data. Used as defaults when the backend is unreachable.
-- `backend/src/server.js` — validates `JWT_SECRET` at startup (exits if missing/shorter than 32 chars). Also connects MongoDB before binding the HTTP port.
-- `backend/seed.js` — run once on fresh DB. Requires `ADMIN_INITIAL_PASSWORD` env var — see `backend/.env.example`.
+- `backend/src/server.js` — validates `JWT_SECRET` at startup (exits if missing/shorter than 32 chars), connects MongoDB, optionally creates the initial `admin` user from `ADMIN_INITIAL_PASSWORD` if none exists, then binds the HTTP port.
 
 ## Styling
 
@@ -66,7 +64,7 @@ This project uses **Tailwind CSS v4** for styling. Use Tailwind utility classes 
 
 ## Security Notes
 
-- **Admin password**: The hardcoded `pushkar123` default has been removed. To seed a fresh DB, set `ADMIN_INITIAL_PASSWORD` in the backend environment, run `node seed.js` once, then remove that env var. Change the password immediately via the in-app StudioCMS "Change Password" flow.
+- **Admin password**: On a fresh DB with no `admin` user, set `ADMIN_INITIAL_PASSWORD` in the backend environment and start the server once to bootstrap the account, then remove that env var. Change the password immediately via the in-app StudioCMS "Change Password" flow. All portfolio content can be added and managed directly from StudioCMS.
 - **JWT_SECRET**: Must be set in Vercel environment variables (Production + Preview) and must be ≥ 32 characters. The server will exit at startup if it's missing or too short.
 - **Rate limiting**: `/api/auth/login` is limited to 5 requests / 15 min per IP. `/api/contact` is limited to 5 requests / hour per IP. `trust proxy` is enabled for correct IP resolution behind Vercel's edge.
 - The old `backend/middleware/auth.js` (which contained `|| 'fallback_secret'`) has been deleted. Do not recreate it.

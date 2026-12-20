@@ -9,21 +9,21 @@ interface TermLine {
 
 const HELP_TEXT = `
 Available commands:
-  help             — show this message
-  whoami           — about Pushkar
-  projects         — list projects / open window
-  project <id>     — view project details
-  skills           — technical skills / open window
-  experience       — work history timeline / open window
-  resume           — view resume details / open window
-  contact          — get contact channels / open window
-  settings         — open Studio CMS & settings window
-  theme <name>     — change theme (aurora | midnight | retro | matrix)
-  neofetch         — system specs neofetch style
-  coffee           — brew a coffee ☕
-  clear            — clear terminal output
-  exit             — exit/close terminal window
-  ask <question>   — ask Pushkar's AI Assistant anything
+  help             show this message
+  whoami           about Pushkar
+  projects         list projects / open window
+  project <id>     view project details
+  skills           technical skills / open window
+  experience       work history timeline / open window
+  resume           view resume details / open window
+  contact          get contact channels / open window
+  settings         open Studio CMS & settings window
+  theme <name>     change theme (aurora | midnight | retro | matrix)
+  neofetch         system specs neofetch style
+  chai             check today's cutting chai visitors ☕
+  clear            clear terminal output
+  exit             exit/close terminal window
+  ask <question>   ask Pushkar's AI Assistant anything
 `
 
 const COMMAND_LIST = [
@@ -46,7 +46,7 @@ const COMMAND_LIST = [
   'theme retro',
   'theme matrix',
   'neofetch',
-  'coffee',
+  'chai',
   'clear',
   'exit',
   'ask',
@@ -162,9 +162,9 @@ export default function TerminalWindow({ onThemeChange }: Props) {
       openWindow('projects')
       try {
         const projs = await portfolioApi.getProjects()
-        newLines.push({ type: 'success', content: `📁 Projects [${projs.length} found] — Opening Projects Window...` })
+        newLines.push({ type: 'success', content: `📁 Projects [${projs.length} found]. Opening Projects Window...` })
         projs.forEach(p => {
-          newLines.push({ type: 'output', content: `   ${p.id.padEnd(16)} — [${p.status}] ${p.name}: ${p.description.slice(0, 70)}...` })
+          newLines.push({ type: 'output', content: `   ${p.id.padEnd(16)} [${p.status}] ${p.name}: ${p.description.slice(0, 70)}...` })
         })
       } catch (err) {
         newLines.push({ type: 'error', content: 'Failed to load projects from API.' })
@@ -201,7 +201,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
       openWindow('skills')
       try {
         const skills = await portfolioApi.getSkills()
-        newLines.push({ type: 'success', content: '⚡ Technical Skills — Opening Skills Window...' })
+        newLines.push({ type: 'success', content: '⚡ Technical Skills. Opening Skills Window...' })
         skills.forEach(cat => {
           newLines.push({ type: 'info', content: `   # ${cat.name}` })
           cat.skills.forEach(s => {
@@ -216,7 +216,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
       openWindow('experience')
       try {
         const exps = await portfolioApi.getExperiences()
-        newLines.push({ type: 'success', content: '💼 Experience Timeline — Opening Experience Window...' })
+        newLines.push({ type: 'success', content: '💼 Experience Timeline. Opening Experience Window...' })
         exps.forEach(exp => {
           newLines.push(
             { type: 'info', content: `   ▶ ${exp.role} @ ${exp.company} (${exp.period})` },
@@ -230,7 +230,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
     } else if (lowerCmd === 'resume') {
       openWindow('resume')
       newLines.push(
-        { type: 'success', content: '📄 Resume summary — Opening Resume Window...' },
+        { type: 'success', content: '📄 Resume summary. Opening Resume Window...' },
         { type: 'output', content: '   Degree: B.Tech Computer Science Engineering (AI & ML)' },
         { type: 'output', content: '   Experience: 2 Internships (ML Engineering, Web Dev)' },
         { type: 'output', content: '   Skills: Python, PyTorch, React, FastAPI, Docker, AWS' },
@@ -239,7 +239,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
     } else if (lowerCmd === 'contact') {
       openWindow('contact')
       newLines.push(
-        { type: 'success', content: '📬 Contact Info — Opening Contact Window...' },
+        { type: 'success', content: '📬 Contact Info. Opening Contact Window...' },
         { type: 'output', content: '   Email:    pushkarchaturvedi42@gmail.com' },
         { type: 'output', content: '   LinkedIn: linkedin.com/in/pushkar-chaturvedi-a83778284' },
         { type: 'output', content: '   Medium:   medium.com/@pushkarchaturvedi42' },
@@ -258,12 +258,12 @@ export default function TerminalWindow({ onThemeChange }: Props) {
             CPU: Intel Core i7 (8 cores)
             GPU: NVIDIA RTX 4060 Mobile
             Memory: 16GB RAM` })
-    } else if (lowerCmd === 'coffee') {
+    } else if (lowerCmd === 'chai') {
       try {
-        const newCount = await portfolioApi.saveCoffeeCount()
-        newLines.push({ type: 'success', content: `☕ Successfully brewed a fresh cup of coffee! Total brewed today: ${newCount}` })
+        const count = await portfolioApi.getChaiCount()
+        newLines.push({ type: 'success', content: `☕ Cutting Chai tapri has welcomed ${count} visitor${count === 1 ? '' : 's'} today!` })
       } catch (err) {
-        newLines.push({ type: 'error', content: 'Failed to brew coffee.' })
+        newLines.push({ type: 'error', content: 'Failed to check chai tapri stats.' })
       }
     } else if (lowerCmd.startsWith('ask ')) {
       const question = trimmed.slice(4)
@@ -389,7 +389,7 @@ export default function TerminalWindow({ onThemeChange }: Props) {
     }
 
     if (query.includes('who') || query.includes('about') || query.includes('pushkar')) {
-      return `Pushkar is an AI Engineer and Full Stack Developer based in India. He specializes in designing robust neural networks, implementing Retrieval-Augmented Generation (RAG), and developing high-performance web systems. He is highly passionate about AI, robotics, and clean product design.`
+      return `Pushkar is an AI Engineer and Full Stack Developer based in India. He focuses on neural networks, RAG systems, and fast web apps. He likes working on AI, robotics, and clean product design.`
     }
 
     return `Thanks for asking! I'm Pushkar's personal workspace assistant. I can help explain his work, outline details about ${projects.map(p => p.name).join(', ')}, or discuss his work history. What would you like to know more about?`

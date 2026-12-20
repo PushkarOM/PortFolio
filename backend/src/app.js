@@ -22,8 +22,8 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/github', githubRoutes);
 app.use('/api/contact', contactRoutes);
 
-// Health check endpoint
-app.get('/health', (req, res) => {
+// Health check endpoint (under /api/* so Vercel routes it to the backend service)
+app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', time: new Date() });
 });
 

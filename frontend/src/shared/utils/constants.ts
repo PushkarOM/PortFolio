@@ -121,9 +121,9 @@ export const DEFAULT_SKILLS: SkillCategory[] = [
 
 // NowBuildingItem runtime shape: { id, text, dot } — matches SideWidgets.tsx and StudioCMS.tsx
 export const DEFAULT_NOW_BUILDING: NowBuildingItem[] = [
-  { id: '1', text: 'RepoSage — Agentic RAG for codebases', dot: 'var(--blue-primary)' },
-  { id: '2', text: 'SkillSwap — MERN community learning platform', dot: 'var(--blue-bright)' },
-  { id: '3', text: 'EmotionSense — Multimodal emotion AI', dot: 'var(--cyan)' },
+  { id: '1', text: 'RepoSage: Agentic RAG for codebases', dot: 'var(--blue-primary)' },
+  { id: '2', text: 'SkillSwap: MERN community learning platform', dot: 'var(--blue-bright)' },
+  { id: '3', text: 'EmotionSense: Multimodal emotion AI', dot: 'var(--cyan)' },
 ];
 
 // LearningItem runtime shape: { id, name, pct, color } — matches SideWidgets.tsx and StudioCMS.tsx

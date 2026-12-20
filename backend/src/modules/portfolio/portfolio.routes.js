@@ -16,7 +16,7 @@ function handleError(res, err, fallbackMessage) {
   res.status(500).json({ message: fallbackMessage });
 }
 
-// -- PROJECTS ROUTES --
+// Projects routes
 router.get('/projects', async (req, res) => {
   try {
     const projects = await Project.find().sort({ createdAt: 1 });
@@ -66,7 +66,7 @@ router.delete('/projects/:id', authMiddleware, async (req, res) => {
   }
 });
 
-// -- EXPERIENCE ROUTES --
+// Experience routes
 router.get('/experience', async (req, res) => {
   try {
     const experiences = await Experience.find().sort({ createdAt: 1 });
@@ -112,7 +112,7 @@ router.delete('/experience/:id', authMiddleware, async (req, res) => {
   }
 });
 
-// -- SKILLS ROUTES --
+// Skills routes
 router.get('/skills', async (req, res) => {
   try {
     const skills = await Skill.find().sort({ createdAt: 1 });
@@ -122,26 +122,51 @@ router.get('/skills', async (req, res) => {
   }
 });
 
-// Replace-all save, wrapped in a transaction so a failed insertMany can't
-// leave the collection wiped (see audit Issue 6).
+// Replace-all save: validates up front, uses a transaction on replica sets,
+// and falls back safely on standalone MongoDB instances where transactions aren't supported.
 router.post('/skills', authMiddleware, async (req, res) => {
   const skillsList = req.body;
   if (!Array.isArray(skillsList)) {
     return res.status(400).json({ message: 'Expected array of skill categories' });
   }
 
+  try {
+    await Promise.all(skillsList.map(item => new Skill(item).validate()));
+    const names = skillsList.map(item => item.name);
+    if (new Set(names).size !== names.length) {
+      return res.status(400).json({ message: 'Duplicate skill category names are not allowed' });
+    }
+  } catch (err) {
+    return handleError(res, err, 'Error validating skills');
+  }
+
   const session = await mongoose.startSession();
+  let useStandaloneFallback = false;
   try {
     session.startTransaction();
     await Skill.deleteMany({}, { session });
     const saved = await Skill.insertMany(skillsList, { session });
     await session.commitTransaction();
-    res.json(saved);
+    return res.json(saved);
   } catch (err) {
-    await session.abortTransaction();
-    handleError(res, err, 'Error saving skills');
+    await session.abortTransaction().catch(() => {});
+    if (err.code === 20 || /replica set|Transaction numbers/i.test(err.message)) {
+      useStandaloneFallback = true;
+    } else {
+      return handleError(res, err, 'Error saving skills');
+    }
   } finally {
     session.endSession();
+  }
+
+  if (useStandaloneFallback) {
+    try {
+      await Skill.deleteMany({});
+      const saved = await Skill.insertMany(skillsList);
+      return res.json(saved);
+    } catch (err) {
+      return handleError(res, err, 'Error saving skills');
+    }
   }
 });
 

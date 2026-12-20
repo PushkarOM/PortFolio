@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { portfolioApi, NowBuildingItem, LearningItem } from '../../../shared/services/api'
 import { getThemeColor } from '../../../shared/utils/colorUtils'
+import { subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
 
 function WidgetShell({ title, children, accent = '#3B82F6', className, style }: {
   title: string
@@ -10,17 +11,17 @@ function WidgetShell({ title, children, accent = '#3B82F6', className, style }: 
   style?: React.CSSProperties
 }) {
   return (
-    <div className={`window widget-slide-in ${className || ''}`} style={{ overflow: 'hidden', flexShrink: 0, display: 'flex', flexDirection: 'column', ...style }}>
+    <div className={`window widget-slide-in ${className || ''}`} style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column', minWidth: 0, ...style }}>
       <div style={{
         background: 'var(--bg-topbar)',
-        padding: '6px 12px',
-        display: 'flex', alignItems: 'center', gap: 8,
+        padding: '5px 10px',
+        display: 'flex', alignItems: 'center', gap: 6,
         borderBottom: '1px solid rgba(255,255,255,0.05)',
       }}>
-        <div style={{ width: 8, height: 8, borderRadius: '50%', background: accent }} />
-        <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'rgba(148,163,184,0.7)', flex: 1 }}>{title}</span>
+        <div style={{ width: 7, height: 7, borderRadius: '50%', background: accent, flexShrink: 0 }} />
+        <span style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: 'rgba(148,163,184,0.75)', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
       </div>
-      <div style={{ padding: '14px 16px', background: 'var(--bg-window)' }}>
+      <div style={{ padding: '10px 12px', background: 'var(--bg-window)', flex: 1 }}>
         {children}
       </div>
     </div>
@@ -29,9 +30,19 @@ function WidgetShell({ title, children, accent = '#3B82F6', className, style }: 
 
 function Neofetch() {
   const [uptime, setUptime] = useState(0)
+  const [now, setNow] = useState(() => new Date())
+  const [battery, setBattery] = useState<BatteryInfo | null>(null)
+
   useEffect(() => {
-    const t = setInterval(() => setUptime(u => u + 1), 1000)
+    const t = setInterval(() => {
+      setUptime(u => u + 1)
+      setNow(new Date())
+    }, 1000)
     return () => clearInterval(t)
+  }, [])
+
+  useEffect(() => {
+    return subscribeBattery(setBattery)
   }, [])
 
   const fmtUptime = () => {
@@ -41,47 +52,51 @@ function Neofetch() {
     return `${h}h ${m}m ${s}s`
   }
 
+  const fmtTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const batteryText = battery ? `${battery.level}%${battery.charging ? ' ⚡' : ''}` : 'N/A'
+
   const rows = [
     { key: 'OS', val: 'PushkarOS 3.1.4' },
     { key: 'Host', val: 'HP OMEN 16' },
+    { key: 'Time', val: fmtTime },
+    { key: 'Battery', val: batteryText },
     { key: 'Kernel', val: 'Linux 6.8.0' },
     { key: 'Uptime', val: fmtUptime() },
     { key: 'Shell', val: 'zsh 5.9' },
-    { key: 'Editor', val: 'VS Code / Neovim' },
     { key: 'DE', val: 'Hyprland' },
   ]
 
   return (
-    <WidgetShell title="system_info.sys" accent="var(--mint)" style={{ animationDelay: '0ms' }}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+    <WidgetShell title="system_info.sys" accent="var(--mint)" style={{ animationDelay: '0ms', gridColumn: '1 / -1' }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
         {/* ASCII art mini */}
-       <div
-        style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 8,
-          color: 'var(--blue-sky)',
-          lineHeight: 1.3,
-          flexShrink: 0,
-          whiteSpace: 'pre',
-        }}
-      >
-      {`  /\\_/\\\\
+        <div
+          style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: 8.5,
+            color: 'var(--blue-sky)',
+            lineHeight: 1.3,
+            flexShrink: 0,
+            whiteSpace: 'pre',
+          }}
+        >
+{`  /\\_/\\\\
  ( o.o )
   > ^ <`}
-      </div>
-        <div style={{ flex: 1 }}>
+        </div>
+        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 10, rowGap: 2, minWidth: 0 }}>
           {rows.map(r => (
-            <div key={r.key} style={{ display: 'flex', gap: 6, marginBottom: 2 }}>
-              <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--blue-sky)', minWidth: 46 }}>{r.key}:</span>
-              <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>{r.val}</span>
+            <div key={r.key} style={{ display: 'flex', gap: 4, minWidth: 0 }}>
+              <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--blue-sky)', flexShrink: 0 }}>{r.key}:</span>
+              <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.val}</span>
             </div>
           ))}
         </div>
       </div>
       {/* Color swatches */}
-      <div style={{ display: 'flex', gap: 2, marginTop: 8 }}>
+      <div style={{ display: 'flex', gap: 3, marginTop: 8 }}>
         {['var(--bg-topbar)', 'var(--blue-deep)', 'var(--blue-primary)', 'var(--blue-bright)', 'var(--blue-sky)', 'var(--purple)', 'var(--border-window)', 'var(--bg-window)'].map(c => (
-          <div key={c} style={{ width: 12, height: 12, borderRadius: 2, background: c }} />
+          <div key={c} style={{ width: 10, height: 10, borderRadius: 2, background: c }} />
         ))}
       </div>
     </WidgetShell>
@@ -128,8 +143,8 @@ function CountUpNumber({ value, duration = 1000 }: { value: string | number; dur
     hasAnimated.current = true
 
     const str = value.toString()
-    if (str === '—') {
-      setDisplayVal('—')
+    if (str === '-') {
+      setDisplayVal('-')
       return
     }
 
@@ -179,9 +194,9 @@ function LearningProgressBar({ pct, color }: { pct: number; color: string }) {
 }
 
 function GitHubStats() {
-  // prs and streak are nullable — display '—' when unavailable
-  const [stats, setStats] = useState<{ repos: number; stars: number; streak: string | null; prs: number | null }>({
-    repos: 0, stars: 0, streak: null, prs: null
+  // Nullable fields display '-' when unavailable
+  const [stats, setStats] = useState<{ repos: number | null; stars: number | null; streak: string | null; prs: number | null }>({
+    repos: null, stars: null, streak: null, prs: null
   })
   const [loading, setLoading] = useState(true)
 
@@ -192,27 +207,26 @@ function GitHubStats() {
   }, [])
 
   const displayStats = [
-    { label: 'Repos', value: stats.repos.toString(), color: 'var(--blue-primary)' },
-    { label: 'Stars', value: stats.stars.toString(), color: 'var(--amber)' },
-    // streak and prs render '—' when null (backend parse/API failure)
-    { label: 'Streak', value: stats.streak !== null ? stats.streak : '—', color: 'var(--mint)' },
-    { label: 'PRs', value: stats.prs !== null ? stats.prs.toString() : '—', color: 'var(--purple)' },
+    { label: 'Repos', value: stats.repos !== null ? stats.repos.toString() : '-', color: 'var(--blue-primary)' },
+    { label: 'Stars', value: stats.stars !== null ? stats.stars.toString() : '-', color: 'var(--amber)' },
+    { label: 'Streak', value: stats.streak !== null ? stats.streak : '-', color: 'var(--mint)' },
+    { label: 'PRs', value: stats.prs !== null ? stats.prs.toString() : '-', color: 'var(--purple)' },
   ]
   return (
     <WidgetShell title="github_stats.json" accent="var(--amber)" style={{ animationDelay: '160ms' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {displayStats.map(s => (
           <div key={s.label} style={{
             background: 'var(--bg-window-alt)',
             border: '1px solid var(--border-light)',
-            borderRadius: 6, padding: '8px 10px',
+            borderRadius: 6, padding: '6px 8px',
           }}>
-            <div style={{ fontSize: 16, fontFamily: 'var(--font-display)', fontWeight: 700, color: loading ? 'var(--text-muted)' : s.color, lineHeight: 1, transition: 'color 0.4s' }}>
+            <div style={{ fontSize: 15, fontFamily: 'var(--font-display)', fontWeight: 700, color: loading ? 'var(--text-muted)' : s.color, lineHeight: 1, transition: 'color 0.4s' }}>
               {loading
                 ? <span style={{ opacity: 0.35, animation: 'pulse 1.4s ease-in-out infinite', display: 'inline-block' }}>···</span>
                 : <CountUpNumber key={`${s.label}-${s.value}`} value={s.value} />}
             </div>
-            <div style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginTop: 4 }}>{s.label}</div>
+            <div style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginTop: 3 }}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -254,14 +268,27 @@ function CurrentlyLearning() {
   )
 }
 
-function CoffeeCounter() {
+const CHAI_RECEIPTS = [
+  'Keep your ₹, star a repo instead.',
+  'Chai is on the house. Virtual cup served.',
+  'I accept pull requests as tips.',
+  'No UPI needed, just say hi in Contact.',
+  'Error 402: Payment rejected. Chai is free.',
+  '100% adrak, 0% invoice.',
+]
+
+function ChaiCounter() {
   const [count, setCount] = useState(0)
+  const [receipt, setReceipt] = useState<string | null>(null)
+  const [receiptIdx, setReceiptIdx] = useState(0)
+  const [poured, setPoured] = useState(false)
   // mounted ref guards against setState on unmounted component (Issue 13)
   const mountedRef = useRef(true)
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const loadTea = async () => {
+  const loadChaiCount = async () => {
     try {
-      const val = await portfolioApi.getCoffeeCount()
+      const val = await portfolioApi.getChaiCount()
       if (mountedRef.current) setCount(val)
     } catch (e) {
       console.error(e)
@@ -270,64 +297,63 @@ function CoffeeCounter() {
 
   useEffect(() => {
     mountedRef.current = true
+    loadChaiCount()
 
-    const handleVisit = async () => {
-      try {
-        const today = new Date().toDateString()
-        const lastVisit = localStorage.getItem('pushkaros_last_visit')
-
-        if (lastVisit !== today) {
-          // First visit of the day: increment on the server atomically
-          localStorage.setItem('pushkaros_last_visit', today)
-          const newCount = await portfolioApi.saveCoffeeCount()
-          if (mountedRef.current) setCount(newCount)
-        } else {
-          // Returning visit: just read the current count
-          const currentCount = await portfolioApi.getCoffeeCount()
-          if (mountedRef.current) setCount(currentCount)
-        }
-      } catch (e) {
-        console.error(e)
-      }
-    }
-
-    handleVisit()
-
-    window.addEventListener('pushkaros-data-change', loadTea)
+    window.addEventListener('pushkaros-data-change', loadChaiCount)
     return () => {
       mountedRef.current = false
-      window.removeEventListener('pushkaros-data-change', loadTea)
+      window.removeEventListener('pushkaros-data-change', loadChaiCount)
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current)
     }
   }, [])
 
-  const handleBrew = async () => {
-    try {
-      const newCount = await portfolioApi.saveCoffeeCount()
-      if (mountedRef.current) setCount(newCount)
-    } catch (e) {
-      console.error(e)
-    }
+  const handleBuyChai = () => {
+    const message = CHAI_RECEIPTS[receiptIdx % CHAI_RECEIPTS.length]
+    setReceipt(message)
+    setReceiptIdx(i => i + 1)
+    setPoured(true)
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current)
+    resetTimerRef.current = setTimeout(() => {
+      if (mountedRef.current) setPoured(false)
+    }, 1800)
   }
 
   return (
-    <WidgetShell title="coffee.sh" accent="#D97706" style={{ animationDelay: '320ms' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div>
+    <WidgetShell title="cutting_chai.sh" accent="#D97706" style={{ animationDelay: '320ms' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 }}>
           <div style={{ fontSize: 22, fontFamily: 'var(--font-display)', fontWeight: 700, color: '#D97706', lineHeight: 1 }}>
             {count} ☕
           </div>
-          <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', marginTop: 2 }}>cups today</div>
+          <div style={{ fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', textAlign: 'right' }}>visitors today</div>
         </div>
         <button
-          onClick={handleBrew}
+          onClick={handleBuyChai}
           style={{
-            background: 'rgba(217, 119, 6, 0.15)',
+            width: '100%',
+            background: poured ? 'rgba(217, 119, 6, 0.28)' : 'rgba(217, 119, 6, 0.15)',
             border: '1px solid rgba(217, 119, 6, 0.3)',
-            borderRadius: 6, padding: '4px 10px',
-            color: '#D97706', fontSize: 11,
+            borderRadius: 6, padding: '5px 8px',
+            color: '#D97706', fontSize: 10,
             fontFamily: 'var(--font-mono)', cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            transition: 'background 0.2s ease',
           }}
-        >+ brew</button>
+        >{poured ? 'poured! ✓' : 'buy me chai'}</button>
+        {receipt && (
+          <div style={{
+            padding: '5px 7px',
+            borderRadius: 6,
+            background: 'rgba(217, 119, 6, 0.08)',
+            border: '1px dashed rgba(217, 119, 6, 0.25)',
+            fontSize: 9.5,
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--text-secondary)',
+            lineHeight: 1.35,
+          }}>
+            {receipt}
+          </div>
+        )}
       </div>
     </WidgetShell>
   )
@@ -336,20 +362,21 @@ function CoffeeCounter() {
 export default function SideWidgets() {
   return (
     <div style={{
-      width: '280px',
+      width: 'clamp(340px, 31vw, 440px)',
       maxWidth: '100%',
       flexShrink: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 16,
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+      gap: 10,
+      alignContent: 'start',
       overflowY: 'auto',
-      padding: '16px',
+      padding: '12px',
     }}>
       <Neofetch />
       <NowBuilding />
       <GitHubStats />
       <CurrentlyLearning />
-      <CoffeeCounter />
+      <ChaiCounter />
     </div>
   )
 }

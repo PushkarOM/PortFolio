@@ -14,7 +14,7 @@ export default function StudioCMS() {
   const [nowBuilding, setNowBuilding] = useState<NowBuildingItem[]>([])
   const [learningLog, setLearningLog] = useState<LearningItem[]>([])
   const [statusText, setStatusText] = useState('')
-  const [coffeeCount, setCoffeeCount] = useState(3)
+  const [chaiCount, setChaiCount] = useState(0)
 
   const [saving, setSaving] = useState(false)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved'>('idle')
@@ -48,7 +48,7 @@ export default function StudioCMS() {
       const nowBuild = await portfolioApi.getNowBuilding()
       const learnLog = await portfolioApi.getLearningLog()
       const stat = await portfolioApi.getStatusText()
-      const coffees = await portfolioApi.getCoffeeCount()
+      const chaiVisitors = await portfolioApi.getChaiCount()
 
       setProjects(projs)
       setExperiences(exps)
@@ -56,7 +56,7 @@ export default function StudioCMS() {
       setNowBuilding(nowBuild)
       setLearningLog(learnLog)
       setStatusText(stat)
-      setCoffeeCount(coffees)
+      setChaiCount(chaiVisitors)
     } catch (e) {
       console.error('Failed to load portfolio data:', e)
     }
@@ -239,7 +239,6 @@ export default function StudioCMS() {
   const handleSaveSettings = async () => {
     try {
       await portfolioApi.saveStatusText(statusText)
-      // coffeeCount is managed atomically via /coffee-count — no pass-through needed
       triggerSaveIndicator()
       // No manual loadData() call needed
     } catch (err) {
@@ -984,13 +983,22 @@ export default function StudioCMS() {
               />
             </div>
             <div>
-              <label style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>Coffee Count today</label>
-              <input
-                type="number"
-                style={{ width: 80, background: 'var(--bg-window-alt)', border: '1px solid var(--border-light)', borderRadius: 6, padding: 8, color: 'var(--text-primary)', fontSize: 12 }}
-                value={coffeeCount}
-                onChange={e => setCoffeeCount(parseInt(e.target.value) || 0)}
-              />
+              <label style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>Cutting Chai visitors today</label>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                background: 'var(--bg-window-alt)',
+                border: '1px solid var(--border-light)',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 12,
+                color: '#D97706',
+              }}>
+                <span>{chaiCount} ☕</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 10 }}>auto-tracked per UTC day</span>
+              </div>
             </div>
             <button
               onClick={handleSaveSettings}

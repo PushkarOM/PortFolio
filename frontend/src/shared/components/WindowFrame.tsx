@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useIsPresent } from 'framer-motion'
 import { useWindowManager, WindowId } from '../../context/WindowContext'
 import PixelDissolveOverlay from './PixelDissolveOverlay'
 
@@ -148,8 +148,10 @@ export default function WindowFrame({
     document.addEventListener('mouseup', handleMouseUp)
   }
 
+  const isPresent = useIsPresent()
   const isFocused = activeWindowId === id
   const showMaximized = isMaximized || isMobile
+  const isInteractive = isPresent && isOpen && !isMinimized
 
   const getTransformOrigin = () => {
     if (!spawnOrigin) return 'center center'
@@ -179,10 +181,10 @@ export default function WindowFrame({
         zIndex: zIndex,
         display: 'flex',
         flexDirection: 'column',
-        pointerEvents: isOpen && !isMinimized ? 'auto' : 'none',
+        pointerEvents: isInteractive ? 'auto' : 'none',
         transformOrigin: getTransformOrigin(),
       }}
-      onMouseDown={() => { if (isOpen && !isFocused) focusWindow(id) }}
+      onMouseDown={() => { if (isInteractive && !isFocused) focusWindow(id) }}
       className={`window ${isFocused ? 'glow-blue' : ''}`}
     >
       <PixelDissolveOverlay />

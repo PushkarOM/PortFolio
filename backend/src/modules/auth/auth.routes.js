@@ -25,9 +25,9 @@ router.post('/login', loginLimiter, async (req, res) => {
     // Find admin user (there should only be one)
     let user = await User.findOne({ username: 'admin' });
     
-    // If no admin user exists, fail loud and tell them to run the seed script
+    // If no admin user exists, fail loud with bootstrap instructions
     if (!user) {
-      return res.status(500).json({ message: 'No admin user configured. Please run the seed script.' });
+      return res.status(500).json({ message: 'No admin user configured. Set ADMIN_INITIAL_PASSWORD and restart the server.' });
     } else {
       const isMatch = await bcrypt.compare(password, user.password);
       if (!isMatch) {

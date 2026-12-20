@@ -1,8 +1,55 @@
 // Real, best-effort detection of the visitor's own browser/device.
-// Every field degrades gracefully — none of these APIs are guaranteed to exist
+// Every field degrades gracefully; none of these APIs are guaranteed to exist
 // (deviceMemory is Chromium-only, WEBGL_debug_renderer_info is often blocked for
 // fingerprinting reasons in Firefox/Safari, Network Information API is Chromium-only).
-// We never fabricate a value — an unavailable field says so honestly, in-character.
+// We never fabricate a value; an unavailable field says so honestly.
+
+export interface BatteryInfo {
+  level: number
+  charging: boolean
+}
+
+interface BatteryManagerLike extends EventTarget {
+  level: number
+  charging: boolean
+}
+
+export function subscribeBattery(onChange: (info: BatteryInfo | null) => void): () => void {
+  const nav = navigator as Navigator & { getBattery?: () => Promise<BatteryManagerLike> }
+  if (typeof nav.getBattery !== 'function') {
+    onChange(null)
+    return () => {}
+  }
+
+  let cancelled = false
+  let battery: BatteryManagerLike | null = null
+
+  const update = () => {
+    if (!cancelled && battery) {
+      onChange({ level: Math.round(battery.level * 100), charging: battery.charging })
+    }
+  }
+
+  nav.getBattery()
+    .then(b => {
+      if (cancelled) return
+      battery = b
+      update()
+      b.addEventListener('levelchange', update)
+      b.addEventListener('chargingchange', update)
+    })
+    .catch(() => {
+      if (!cancelled) onChange(null)
+    })
+
+  return () => {
+    cancelled = true
+    if (battery) {
+      battery.removeEventListener('levelchange', update)
+      battery.removeEventListener('chargingchange', update)
+    }
+  }
+}
 
 export interface DetectedSystemInfo {
   os: string

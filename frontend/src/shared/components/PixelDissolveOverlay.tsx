@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react'
-import { usePresence } from 'framer-motion'
+import { useIsPresent } from 'framer-motion'
 
 const COLS = 10
 const ROWS = 8
@@ -15,7 +15,7 @@ const PIXEL_COLOR_PALETTE = [
 ]
 
 export default function PixelDissolveOverlay() {
-  const [isPresent] = usePresence()
+  const isPresent = useIsPresent()
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false)
 
   useEffect(() => {

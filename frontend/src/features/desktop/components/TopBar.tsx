@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { soundService, MUSIC_TRACKS } from '../../../shared/services/soundService'
+import { subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
 
 type Theme = 'aurora' | 'midnight' | 'retro' | 'matrix'
 
@@ -8,6 +9,7 @@ interface Props {
   onSectionChange: (s: string) => void
   theme: Theme
   onThemeChange: (t: Theme) => void
+  minimizedSections?: Set<string>
 }
 
 const NAV_ITEMS = ['Home', 'Projects', 'Experience', 'Skills', 'Resume', 'Contact']
@@ -193,6 +195,39 @@ function AudioControlWidget() {
   )
 }
 
+function BatteryIndicator() {
+  const [battery, setBattery] = useState<BatteryInfo | null>(null)
+
+  useEffect(() => {
+    return subscribeBattery(setBattery)
+  }, [])
+
+  if (!battery) return null
+
+  const fillColor = battery.charging
+    ? 'var(--mint)'
+    : battery.level <= 20
+      ? '#EF4444'
+      : battery.level <= 40
+        ? 'var(--amber)'
+        : 'var(--mint)'
+
+  return (
+    <div
+      title={battery.charging ? `Charging (${battery.level}%)` : `Battery ${battery.level}%`}
+      style={{ display: 'flex', alignItems: 'center', gap: 3 }}
+    >
+      <div style={{ width: 20, height: 10, border: '1.2px solid rgba(148,163,184,0.5)', borderRadius: 2, position: 'relative', display: 'flex', alignItems: 'center', padding: '1px' }}>
+        <div style={{ width: `${battery.level}%`, height: '100%', background: fillColor, borderRadius: 1, transition: 'width 0.3s ease' }} />
+        <div style={{ position: 'absolute', right: -3, top: '50%', transform: 'translateY(-50%)', width: 2, height: 5, background: 'rgba(148,163,184,0.5)', borderRadius: '0 1px 1px 0' }} />
+      </div>
+      <span style={{ fontSize: 10, color: 'rgba(148,163,184,0.6)', fontFamily: 'var(--font-mono)' }}>
+        {battery.level}%{battery.charging ? '⚡' : ''}
+      </span>
+    </div>
+  )
+}
+
 function Clock() {
   const [time, setTime] = useState(new Date())
   useEffect(() => {
@@ -209,7 +244,7 @@ function Clock() {
   )
 }
 
-export default function TopBar({ activeSection, onSectionChange, theme, onThemeChange }: Props) {
+export default function TopBar({ activeSection, onSectionChange, theme, onThemeChange, minimizedSections }: Props) {
   const [themeOpen, setThemeOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false)
@@ -306,21 +341,25 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
               gap: 4,
               zIndex: 999,
             }}>
-              {NAV_ITEMS.map(item => (
+              {NAV_ITEMS.map(item => {
+                const isMinimized = minimizedSections?.has(item) ?? false
+                const isActive = activeSection === item
+                return (
                 <button
                   key={item}
+                  title={isMinimized ? `${item} (minimized)` : undefined}
                   onClick={() => {
                     onSectionChange(item)
                     setMenuOpen(false)
                   }}
                   style={{
-                    background: activeSection === item ? 'rgba(37, 99, 235, 0.25)' : 'transparent',
-                    border: '1px solid ' + (activeSection === item ? 'rgba(59, 130, 246, 0.3)' : 'transparent'),
+                    background: isActive ? 'rgba(37, 99, 235, 0.25)' : 'transparent',
+                    border: '1px solid ' + (isActive ? 'rgba(59, 130, 246, 0.3)' : 'transparent'),
                     borderRadius: 6,
-                    color: activeSection === item ? '#60A5FA' : 'rgba(226, 232, 240, 0.85)',
+                    color: isActive ? '#60A5FA' : 'rgba(226, 232, 240, 0.85)',
                     fontFamily: 'var(--font-body)',
                     fontSize: 14,
-                    fontWeight: activeSection === item ? 600 : 400,
+                    fontWeight: isActive ? 600 : 400,
                     padding: '12px 16px',
                     minHeight: 44,
                     textAlign: 'left',
@@ -332,12 +371,17 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
                 >
                   <span style={{
                     width: 6, height: 6, borderRadius: '50%',
-                    background: activeSection === item ? 'var(--blue-bright)' : 'rgba(148,163,184,0.3)',
+                    background: isActive
+                      ? 'var(--blue-bright)'
+                      : isMinimized
+                        ? 'var(--amber)'
+                        : 'rgba(148,163,184,0.3)',
                     display: 'inline-block',
                   }} />
                   {item}
                 </button>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
@@ -348,19 +392,23 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
 
           {/* Navigation */}
           <nav style={{ display: 'flex', gap: 2, flex: 1 }}>
-            {NAV_ITEMS.map(item => (
+            {NAV_ITEMS.map(item => {
+              const isActive = activeSection === item
+              const isMinimized = minimizedSections?.has(item) ?? false
+              return (
               <button
                 key={item}
+                title={isMinimized ? `${item} (minimized)` : undefined}
                 onClick={() => onSectionChange(item)}
                 style={{
-                  background: activeSection === item
+                  background: isActive
                     ? 'rgba(37, 99, 235, 0.25)'
                     : 'transparent',
                   border: 'none',
-                  color: activeSection === item ? '#60A5FA' : 'rgba(148,163,184,0.7)',
+                  color: isActive ? '#60A5FA' : isMinimized ? 'rgba(226, 232, 240, 0.85)' : 'rgba(148,163,184,0.7)',
                   fontFamily: 'var(--font-body)',
                   fontSize: 12,
-                  fontWeight: activeSection === item ? 500 : 400,
+                  fontWeight: isActive ? 500 : 400,
                   padding: '3px 10px',
                   borderRadius: 5,
                   cursor: 'pointer',
@@ -368,20 +416,27 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
                   display: 'flex', alignItems: 'center', gap: 5,
                 }}
                 onMouseEnter={e => {
-                  if (activeSection !== item)
+                  if (!isActive)
                     (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.06)'
                 }}
                 onMouseLeave={e => {
-                  if (activeSection !== item)
+                  if (!isActive)
                     (e.currentTarget as HTMLButtonElement).style.background = 'transparent'
                 }}
               >
-                {activeSection === item && (
-                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--blue-bright)', display: 'inline-block' }} />
+                {(isActive || isMinimized) && (
+                  <span style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: '50%',
+                    background: isActive ? 'var(--blue-bright)' : 'var(--amber)',
+                    display: 'inline-block',
+                  }} />
                 )}
                 {item}
               </button>
-            ))}
+              )
+            })}
           </nav>
         </>
       )}
@@ -400,13 +455,7 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
             </svg>
 
             {/* Battery */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-              <div style={{ width: 20, height: 10, border: '1.2px solid rgba(148,163,184,0.5)', borderRadius: 2, position: 'relative', display: 'flex', alignItems: 'center', padding: '1px' }}>
-                <div style={{ width: '80%', height: '100%', background: 'var(--mint)', borderRadius: 1 }} />
-                <div style={{ position: 'absolute', right: -3, top: '50%', transform: 'translateY(-50%)', width: 2, height: 5, background: 'rgba(148,163,184,0.5)', borderRadius: '0 1px 1px 0' }} />
-              </div>
-              <span style={{ fontSize: 10, color: 'rgba(148,163,184,0.6)', fontFamily: 'var(--font-mono)' }}>80%</span>
-            </div>
+            <BatteryIndicator />
           </>
         )}
 

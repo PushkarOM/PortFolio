@@ -246,44 +246,44 @@ export const portfolioApi = {
     }
   },
 
-  // Coffee count — uses the new public /coffee-count route (no auth required).
-  getCoffeeCount: async (): Promise<number> => {
+  // Cutting Chai daily visitor count (public /chai-count route, no auth required).
+  getChaiCount: async (): Promise<number> => {
     try {
-      const data = await request('/api/settings/coffee-count');
+      const data = await request('/api/settings/chai-count');
       return data.count ?? 0;
     } catch (err) {
-      const today = new Date().toDateString();
-      if (getStorageItem('pushkaros_coffee_date', '') !== today) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (getStorageItem('pushkaros_chai_date', '') !== today) {
         return 0;
       }
-      return getStorageItem('pushkaros_coffee_count', 0);
+      return getStorageItem('pushkaros_chai_count', 0);
     }
   },
 
-  saveCoffeeCount: async (): Promise<number> => {
+  recordChaiVisit: async (): Promise<{ count: number; synced: boolean }> => {
     try {
-      // POST to the public atomic-increment endpoint — no auth required.
-      const data = await request('/api/settings/coffee-count', { method: 'POST' });
-      // Dispatch so sidebar CoffeeCounter widget refreshes immediately.
+      // POST to the public atomic-increment endpoint (no auth required).
+      const data = await request('/api/settings/chai-count', { method: 'POST' });
+      // Dispatch so sidebar ChaiCounter widget and StudioCMS refresh immediately.
       window.dispatchEvent(new Event('pushkaros-data-change'));
-      return data.count ?? 0;
+      return { count: data.count ?? 0, synced: true };
     } catch (err) {
-      // Offline fallback: increment locally.
-      const today = new Date().toDateString();
-      const savedDate = getStorageItem('pushkaros_coffee_date', '');
-      const current = savedDate === today ? getStorageItem('pushkaros_coffee_count', 0) : 0;
+      // Offline fallback: increment locally without marking the server visit as synced.
+      const today = new Date().toISOString().slice(0, 10);
+      const savedDate = getStorageItem('pushkaros_chai_date', '');
+      const current = savedDate === today ? getStorageItem('pushkaros_chai_count', 0) : 0;
       const next = current + 1;
-      setStorageItem('pushkaros_coffee_count', next);
-      setStorageItem('pushkaros_coffee_date', today);
-      return next;
+      setStorageItem('pushkaros_chai_count', next);
+      setStorageItem('pushkaros_chai_date', today);
+      return { count: next, synced: false };
     }
   },
 
-  // GitHub stats — repos/stars/prs come from the live GitHub API; streak is parsed from the
+  // GitHub stats: repos/stars/prs come from the live GitHub API; streak is parsed from the
   // public contribution calendar. Cached in localStorage for 1 hour to avoid hammering the backend.
-  // streak may be null when the parse fails — the widget will display '—'.
-  getGithubStats: async (): Promise<{ repos: number; stars: number; streak: string | null; prs: number | null }> => {
-    const CACHE_KEY = 'pushkaros_github_stats_cache';
+  // streak may be null when the parse fails; the widget displays '-'.
+  getGithubStats: async (): Promise<{ repos: number | null; stars: number | null; streak: string | null; prs: number | null }> => {
+    const CACHE_KEY = 'pushkaros_github_stats_cache_v2';
     const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
     // Serve from cache if still fresh
@@ -293,17 +293,17 @@ export const portfolioApi = {
         const { data, expiresAt } = JSON.parse(raw);
         if (Date.now() < expiresAt) return data;
       }
-    } catch { /* corrupt cache — ignore */ }
+    } catch { /* corrupt cache, ignore */ }
 
     try {
       const data = await request('/api/github');
       // Persist fresh result
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ data, expiresAt: Date.now() + CACHE_TTL_MS }));
-      } catch { /* storage full — non-fatal */ }
+      } catch { /* storage full, non-fatal */ }
       return data;
     } catch (err) {
-      // Serve stale cache rather than placeholder zeros
+      // Serve stale cache rather than empty placeholders
       try {
         const raw = localStorage.getItem(CACHE_KEY);
         if (raw) {
@@ -311,8 +311,7 @@ export const portfolioApi = {
           return data;
         }
       } catch { /* ignore */ }
-      // Hard fallback — better than zeros
-      return { repos: 42, stars: 180, streak: null, prs: null };
+      return { repos: null, stars: null, streak: null, prs: null };
     }
   },
 

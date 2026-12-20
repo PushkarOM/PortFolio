@@ -56,14 +56,14 @@ export const WINDOW_TO_PATH: Record<WindowId, string> = {
 }
 
 const WINDOW_TITLES: Record<WindowId, string> = {
-  home: 'PushkarOS — AI & Software Engineer',
-  projects: 'Projects — PushkarOS',
-  experience: 'Experience — PushkarOS',
-  skills: 'Skills — PushkarOS',
-  resume: 'Resume — PushkarOS',
-  contact: 'Contact — PushkarOS',
-  terminal: 'Terminal — PushkarOS',
-  studio: 'Studio CMS — PushkarOS',
+  home: 'PushkarOS | AI & Software Engineer',
+  projects: 'Projects | PushkarOS',
+  experience: 'Experience | PushkarOS',
+  skills: 'Skills | PushkarOS',
+  resume: 'Resume | PushkarOS',
+  contact: 'Contact | PushkarOS',
+  terminal: 'Terminal | PushkarOS',
+  studio: 'Studio CMS | PushkarOS',
 }
 
 const DEFAULT_WINDOWS: WindowInstance[] = [
@@ -244,65 +244,55 @@ export function WindowProvider({ children }: { children: React.ReactNode }) {
 
   const closeWindow = (id: WindowId) => {
     soundService.playWindowClose()
-    setWindows(prev => {
-      const updated = prev.map(w => (w.id === id ? { ...w, isOpen: false } : w))
-      const remainingOpen = updated.filter(w => w.isOpen && !w.isMinimized)
+    const updated = windows.map(w => (w.id === id ? { ...w, isOpen: false, isMinimized: false } : w))
+    setWindows(updated)
 
-      if (remainingOpen.length === 0) {
-        // Zero open windows: auto-open Home and navigate URL to /
-        const nextZ = maxZIndex + 1
-        setMaxZIndex(nextZ)
-        setActiveWindowId('home')
-        if (WINDOW_TITLES['home']) document.title = WINDOW_TITLES['home']
-
-        if (location.pathname !== '/') {
-          isInternalNavigationRef.current = true
-          navigate('/')
-        }
-
-        return updated.map(w => (w.id === 'home' ? { ...w, isOpen: true, isMinimized: false, zIndex: nextZ } : w))
-      } else {
-        // Shift focus and URL to highest remaining open window
-        const highest = remainingOpen.reduce((max, w) => (w.zIndex > max.zIndex ? w : max), remainingOpen[0])
-        setActiveWindowId(highest.id)
-        if (WINDOW_TITLES[highest.id]) document.title = WINDOW_TITLES[highest.id]
-
-        const targetPath = WINDOW_TO_PATH[highest.id] || '/'
-        if (location.pathname !== targetPath) {
-          isInternalNavigationRef.current = true
-          navigate(targetPath)
-        }
-
-        return updated
+    const remainingOpen = updated.filter(w => w.isOpen && !w.isMinimized)
+    if (remainingOpen.length === 0) {
+      setActiveWindowId(null)
+      document.title = WINDOW_TITLES.home
+      if (location.pathname !== '/') {
+        isInternalNavigationRef.current = true
+        navigate('/')
       }
-    })
+      return
+    }
+
+    const highest = remainingOpen.reduce((max, w) => (w.zIndex > max.zIndex ? w : max), remainingOpen[0])
+    setActiveWindowId(highest.id)
+    if (WINDOW_TITLES[highest.id]) document.title = WINDOW_TITLES[highest.id]
+
+    const targetPath = WINDOW_TO_PATH[highest.id] || '/'
+    if (location.pathname !== targetPath) {
+      isInternalNavigationRef.current = true
+      navigate(targetPath)
+    }
   }
 
   const minimizeWindow = (id: WindowId) => {
     soundService.playWindowClose()
-    setWindows(prev => {
-      const updated = prev.map(w => (w.id === id ? { ...w, isMinimized: true } : w))
-      const openWins = updated.filter(w => w.isOpen && !w.isMinimized)
+    const updated = windows.map(w => (w.id === id ? { ...w, isMinimized: true } : w))
+    setWindows(updated)
 
-      if (openWins.length > 0) {
-        const highest = openWins.reduce((max, w) => (w.zIndex > max.zIndex ? w : max), openWins[0])
-        setActiveWindowId(highest.id)
-        if (WINDOW_TITLES[highest.id]) document.title = WINDOW_TITLES[highest.id]
+    const openWins = updated.filter(w => w.isOpen && !w.isMinimized)
+    if (openWins.length > 0) {
+      const highest = openWins.reduce((max, w) => (w.zIndex > max.zIndex ? w : max), openWins[0])
+      setActiveWindowId(highest.id)
+      if (WINDOW_TITLES[highest.id]) document.title = WINDOW_TITLES[highest.id]
 
-        const targetPath = WINDOW_TO_PATH[highest.id] || '/'
-        if (location.pathname !== targetPath) {
-          isInternalNavigationRef.current = true
-          navigate(targetPath)
-        }
-      } else {
-        setActiveWindowId('home')
-        if (location.pathname !== '/') {
-          isInternalNavigationRef.current = true
-          navigate('/')
-        }
+      const targetPath = WINDOW_TO_PATH[highest.id] || '/'
+      if (location.pathname !== targetPath) {
+        isInternalNavigationRef.current = true
+        navigate(targetPath)
       }
-      return updated
-    })
+    } else {
+      setActiveWindowId(null)
+      document.title = WINDOW_TITLES.home
+      if (location.pathname !== '/') {
+        isInternalNavigationRef.current = true
+        navigate('/')
+      }
+    }
   }
 
   const maximizeWindow = (id: WindowId) => {
