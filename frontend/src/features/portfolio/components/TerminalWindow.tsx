@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, KeyboardEvent } from 'react'
 import { portfolioApi, Project, SkillCategory } from '../../../shared/services/api'
 import { useWindowManager } from '../../../context/WindowContext'
 import { getEmail } from '../../../shared/utils/contact'
+import { getSystemInfo } from '../../../shared/utils/systemInfo'
 
 interface TermLine {
   type: 'prompt' | 'output' | 'error' | 'info' | 'success'
@@ -247,18 +248,20 @@ export default function TerminalWindow({ onThemeChange }: Props) {
         { type: 'output', content: '   GitHub:   github.com/PushkarOM' }
       )
     } else if (lowerCmd === 'neofetch') {
+      const sysInfo = getSystemInfo()
       newLines.push({
-        type: 'output', content: `  /\\_/\\     pushkar@pushkaros
+        type: 'output', content: `  /\\_/\\     visitor@pushkaros
  ( o.o )    -----------------
-  > ^ <     OS: PushkarOS 3.1.4
-            Host: HP OMEN 16
-            Kernel: Linux 6.8.0
+  > ^ <     OS: ${sysInfo.os} (PushkarOS 3.1.4)
+            Browser: ${sysInfo.browser}
+            Display: ${sysInfo.display}
             Uptime: ${Math.round(performance.now() / 60000)} mins
-            Shell: zsh 5.9
             Theme: ${document.documentElement.getAttribute('data-theme') || 'aurora'}
-            CPU: Intel Core i7 (8 cores)
-            GPU: NVIDIA RTX 4060 Mobile
-            Memory: 16GB RAM` })
+            Timezone: ${sysInfo.timezone}
+            CPU: ${sysInfo.cpuCores}
+            GPU: ${sysInfo.gpu}
+            Memory: ${sysInfo.memory}
+            Network: ${sysInfo.connection}` })
     } else if (lowerCmd === 'chai') {
       try {
         const count = await portfolioApi.getChaiCount()

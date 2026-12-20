@@ -1,7 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { portfolioApi, NowBuildingItem, LearningItem } from '../../../shared/services/api'
 import { getThemeColor } from '../../../shared/utils/colorUtils'
-import { subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
+import { getSystemInfo, subscribeBattery, type BatteryInfo } from '../../../shared/utils/systemInfo'
 
 function WidgetShell({ title, children, accent = '#3B82F6', className, style }: {
   title: string
@@ -29,6 +29,7 @@ function WidgetShell({ title, children, accent = '#3B82F6', className, style }: 
 }
 
 function Neofetch() {
+  const sysInfo = useMemo(() => getSystemInfo(), [])
   const [uptime, setUptime] = useState(0)
   const [now, setNow] = useState(() => new Date())
   const [battery, setBattery] = useState<BatteryInfo | null>(null)
@@ -56,14 +57,14 @@ function Neofetch() {
   const batteryText = battery ? `${battery.level}%${battery.charging ? ' ⚡' : ''}` : 'N/A'
 
   const rows = [
-    { key: 'OS', val: 'PushkarOS 3.1.4' },
-    { key: 'Host', val: 'HP OMEN 16' },
+    { key: 'OS', val: sysInfo.os },
+    { key: 'Browser', val: sysInfo.browser },
     { key: 'Time', val: fmtTime },
     { key: 'Battery', val: batteryText },
-    { key: 'Kernel', val: 'Linux 6.8.0' },
+    { key: 'Display', val: sysInfo.display },
     { key: 'Uptime', val: fmtUptime() },
-    { key: 'Shell', val: 'zsh 5.9' },
-    { key: 'DE', val: 'Hyprland' },
+    { key: 'CPU', val: sysInfo.cpuCores },
+    { key: 'Memory', val: sysInfo.memory },
   ]
 
   return (
@@ -86,7 +87,7 @@ function Neofetch() {
         </div>
         <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 10, rowGap: 2, minWidth: 0 }}>
           {rows.map(r => (
-            <div key={r.key} style={{ display: 'flex', gap: 4, minWidth: 0 }}>
+            <div key={r.key} title={`${r.key}: ${r.val}`} style={{ display: 'flex', gap: 4, minWidth: 0 }}>
               <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--blue-sky)', flexShrink: 0 }}>{r.key}:</span>
               <span style={{ fontSize: 9.5, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.val}</span>
             </div>
