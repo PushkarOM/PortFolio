@@ -3,6 +3,7 @@ import { motion, useIsPresent } from 'framer-motion'
 import { useWindowManager, WindowId } from '../../context/WindowContext'
 import PixelDissolveOverlay from './PixelDissolveOverlay'
 import { useIsMobile } from '../hooks/useIsMobile'
+import { DESKTOP_ICON_GUTTER } from '../../features/desktop/components/DesktopIcons'
 
 interface WindowFrameProps {
   id: WindowId
@@ -49,6 +50,17 @@ export default function WindowFrame({
   const [localX, setLocalX] = useState(x)
   const [localY, setLocalY] = useState(y)
   const isMobile = useIsMobile()
+  const [vpSize, setVpSize] = useState(() =>
+    typeof window !== 'undefined'
+      ? { w: window.innerWidth, h: window.innerHeight }
+      : { w: 1440, h: 900 }
+  )
+
+  useEffect(() => {
+    const onResize = () => setVpSize({ w: window.innerWidth, h: window.innerHeight })
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   const isDraggingRef = React.useRef(false)
   const posRef = React.useRef({ x, y })
@@ -146,10 +158,24 @@ export default function WindowFrame({
   const showMaximized = isMaximized || isMobile
   const isInteractive = isPresent && isOpen && !isMinimized
 
+  const isTabletClamp = !showMaximized && vpSize.w >= 768 && vpSize.w < 1024
+  const frameWidth = isTabletClamp
+    ? Math.min(localWidth, Math.max(320, vpSize.w - DESKTOP_ICON_GUTTER - 16))
+    : localWidth
+  const frameHeight = isTabletClamp
+    ? Math.min(localHeight, Math.max(240, vpSize.h - 36 - 68 - 16))
+    : localHeight
+  const frameX = isTabletClamp
+    ? Math.max(DESKTOP_ICON_GUTTER, Math.min(localX, Math.max(DESKTOP_ICON_GUTTER, vpSize.w - frameWidth - 16)))
+    : localX
+  const frameY = isTabletClamp
+    ? Math.max(36, Math.min(localY, Math.max(36, vpSize.h - frameHeight - 68 - 12)))
+    : localY
+
   const getTransformOrigin = () => {
     if (!spawnOrigin) return 'center center'
-    const windowLeft = showMaximized ? 0 : localX
-    const windowTop = showMaximized ? 36 : localY
+    const windowLeft = showMaximized ? 0 : frameX
+    const windowTop = showMaximized ? 36 : frameY
     const relX = spawnOrigin.x - windowLeft
     const relY = spawnOrigin.y - windowTop
     return `${relX}px ${relY}px`
@@ -163,14 +189,14 @@ export default function WindowFrame({
       transition={{ duration: 0.38, ease: [0.4, 0, 0.2, 1] }}
       style={{
         position: 'absolute',
-        left: showMaximized ? 0 : localX,
-        top: showMaximized ? 36 : localY, // 36px offset for TopBar
-        width: showMaximized ? '100%' : localWidth,
+        left: showMaximized ? 0 : frameX,
+        top: showMaximized ? 36 : frameY, // 36px offset for TopBar
+        width: showMaximized ? '100%' : frameWidth,
         height: isMaximized
           ? 'calc(100dvh - 36px)'
           : showMaximized
           ? 'calc(100dvh - 36px - 68px)'
-          : localHeight,
+          : frameHeight,
         zIndex: zIndex,
         display: 'flex',
         flexDirection: 'column',

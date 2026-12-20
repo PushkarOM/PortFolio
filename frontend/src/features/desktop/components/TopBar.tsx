@@ -21,7 +21,7 @@ const THEMES: { id: Theme; label: string; dot: string }[] = [
   { id: 'matrix', label: 'Matrix', dot: '#34D399' },
 ]
 
-function AudioControlWidget() {
+function AudioControlWidget({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false)
   const [isMuted, setIsMuted] = useState(() => soundService.getMuted())
   const [volume, setVolume] = useState(() => soundService.getVolume())
@@ -94,7 +94,9 @@ function AudioControlWidget() {
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
           </svg>
         )}
-        <span>{activeTrack >= 0 && !isMuted ? `🎵 ${currentTrackObj?.name}` : 'Audio'}</span>
+        {(!compact || (activeTrack >= 0 && !isMuted)) && (
+          <span>{activeTrack >= 0 && !isMuted ? `🎵 ${currentTrackObj?.name}` : 'Audio'}</span>
+        )}
         <span style={{ opacity: 0.5 }}>▾</span>
       </button>
 
@@ -196,7 +198,7 @@ function AudioControlWidget() {
   )
 }
 
-export function BatteryIndicator() {
+export function BatteryIndicator({ compact = false }: { compact?: boolean }) {
   const [battery, setBattery] = useState<BatteryInfo | null>(null)
 
   useEffect(() => {
@@ -222,9 +224,11 @@ export function BatteryIndicator() {
         <div style={{ width: `${battery.level}%`, height: '100%', background: fillColor, borderRadius: 1, transition: 'width 0.3s ease' }} />
         <div style={{ position: 'absolute', right: -3, top: '50%', transform: 'translateY(-50%)', width: 2, height: 5, background: 'rgba(148,163,184,0.5)', borderRadius: '0 1px 1px 0' }} />
       </div>
-      <span style={{ fontSize: 10, color: 'rgba(148,163,184,0.6)', fontFamily: 'var(--font-mono)' }}>
-        {battery.level}%{battery.charging ? '⚡' : ''}
-      </span>
+      {!compact && (
+        <span style={{ fontSize: 10, color: 'rgba(148,163,184,0.6)', fontFamily: 'var(--font-mono)' }}>
+          {battery.level}%{battery.charging ? '⚡' : ''}
+        </span>
+      )}
     </div>
   )
 }
@@ -251,6 +255,19 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
   const [themeOpen, setThemeOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const isMobile = useIsMobile()
+  const [isTablet, setIsTablet] = useState(() =>
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(min-width: 768px) and (max-width: 1023px)').matches ?? false)
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
+    const mql = window.matchMedia('(min-width: 768px) and (max-width: 1023px)')
+    const onChange = (e: MediaQueryListEvent) => setIsTablet(e.matches)
+    setIsTablet(mql.matches)
+    mql.addEventListener('change', onChange)
+    return () => mql.removeEventListener('change', onChange)
+  }, [])
 
   // Close theme dropdown and mobile menu on outside click
   useEffect(() => {
@@ -270,7 +287,7 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
       height: 36,
       display: 'flex',
       alignItems: 'center',
-      paddingInline: 14,
+      paddingInline: isTablet ? 10 : 14,
       gap: 0,
       borderBottom: '1px solid rgba(255,255,255,0.05)',
       position: 'relative',
@@ -278,7 +295,7 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
       flexShrink: 0,
     }}>
       {/* Logo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginRight: isMobile ? 10 : 20, cursor: 'pointer' }}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginRight: isMobile ? 10 : isTablet ? 10 : 20, cursor: 'pointer', flexShrink: 0 }}
         onClick={() => { onSectionChange('Home'); setMenuOpen(false) }}>
         <div style={{
           width: 20, height: 20, borderRadius: 5,
@@ -385,10 +402,10 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
       ) : (
         <>
           {/* Workspace divider */}
-          <div style={{ width: 1, height: 16, background: 'rgba(255,255,255,0.1)', marginRight: 16 }} />
+          <div style={{ width: 1, height: 16, background: 'rgba(255,255,255,0.1)', marginRight: isTablet ? 8 : 16, flexShrink: 0 }} />
 
           {/* Navigation */}
-          <nav style={{ display: 'flex', gap: 2, flex: 1 }}>
+          <nav style={{ display: 'flex', gap: isTablet ? 1 : 2, flex: 1, minWidth: 0 }}>
             {NAV_ITEMS.map(item => {
               const isActive = activeSection === item
               const isMinimized = minimizedSections?.has(item) ?? false
@@ -404,13 +421,14 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
                   border: 'none',
                   color: isActive ? '#60A5FA' : isMinimized ? 'rgba(226, 232, 240, 0.85)' : 'rgba(148,163,184,0.7)',
                   fontFamily: 'var(--font-body)',
-                  fontSize: 12,
+                  fontSize: isTablet ? 11.5 : 12,
                   fontWeight: isActive ? 500 : 400,
-                  padding: '3px 10px',
+                  padding: isTablet ? '3px 6px' : '3px 10px',
                   borderRadius: 5,
                   cursor: 'pointer',
                   transition: 'background 0.15s, color 0.15s',
-                  display: 'flex', alignItems: 'center', gap: 5,
+                  display: 'flex', alignItems: 'center', gap: isTablet ? 4 : 5,
+                  whiteSpace: 'nowrap',
                 }}
                 onMouseEnter={e => {
                   if (!isActive)
@@ -441,23 +459,25 @@ export default function TopBar({ activeSection, onSectionChange, theme, onThemeC
       <div style={{ flex: isMobile ? 1 : undefined }} />
 
       {/* System tray */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 8 : isTablet ? 6 : 12, flexShrink: 0 }}>
         {!isMobile && (
           <>
             {/* WiFi */}
-            <svg width="14" height="12" viewBox="0 0 14 12" fill="none">
-              <path d="M7 9.5C7.55 9.5 8 9.95 8 10.5S7.55 11.5 7 11.5 6 11.05 6 10.5 6.45 9.5 7 9.5Z" fill="rgba(148,163,184,0.6)"/>
-              <path d="M4 7.5C4.9 6.6 6 6 7 6s2.1.6 3 1.5" stroke="rgba(148,163,184,0.6)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
-              <path d="M1.5 5C3.1 3.4 5 2.5 7 2.5s3.9.9 5.5 2.5" stroke="rgba(148,163,184,0.4)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
-            </svg>
+            {!isTablet && (
+              <svg width="14" height="12" viewBox="0 0 14 12" fill="none">
+                <path d="M7 9.5C7.55 9.5 8 9.95 8 10.5S7.55 11.5 7 11.5 6 11.05 6 10.5 6.45 9.5 7 9.5Z" fill="rgba(148,163,184,0.6)"/>
+                <path d="M4 7.5C4.9 6.6 6 6 7 6s2.1.6 3 1.5" stroke="rgba(148,163,184,0.6)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
+                <path d="M1.5 5C3.1 3.4 5 2.5 7 2.5s3.9.9 5.5 2.5" stroke="rgba(148,163,184,0.4)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
+              </svg>
+            )}
 
             {/* Battery */}
-            <BatteryIndicator />
+            <BatteryIndicator compact={isTablet} />
           </>
         )}
 
         {/* Sound & Music Controls */}
-        <AudioControlWidget />
+        <AudioControlWidget compact={isTablet} />
 
         {/* Theme toggle */}
         <div style={{ position: 'relative' }} data-theme-picker>
