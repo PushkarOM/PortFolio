@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { Copy, Check } from 'lucide-react'
 import { getEmail, getPhone } from '../../../shared/utils/contact'
 
 export default function ResumeWindow() {
@@ -28,6 +29,24 @@ export default function ResumeWindow() {
     } catch {
       /* clipboard unavailable */
     }
+  }
+
+  const contactRowStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 22,
+    minWidth: 0,
+  }
+
+  const contactLinkStyle: React.CSSProperties = {
+    color: 'inherit',
+    textDecoration: 'none',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    flex: 1,
+    minWidth: 0,
   }
 
   return (
@@ -97,11 +116,16 @@ export default function ResumeWindow() {
             <h3 style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--blue-primary)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 8 }}>
               # Contact
             </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>📞</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 10.5, fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)' }}>
+              <div style={contactRowStyle}>
+                <span style={{ flexShrink: 0, width: 16, textAlign: 'center' }}>📞</span>
                 {showPhone ? (
-                  <a href={`tel:${phone.replace(/-/g, '')}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                  <a
+                    href={`tel:${phone.replace(/-/g, '')}`}
+                    style={contactLinkStyle}
+                    onMouseEnter={e => { e.currentTarget.style.color = 'var(--blue-primary)' }}
+                    onMouseLeave={e => { e.currentTarget.style.color = 'inherit' }}
+                  >
                     {phone}
                   </a>
                 ) : (
@@ -109,47 +133,90 @@ export default function ResumeWindow() {
                     type="button"
                     onClick={() => setShowPhone(true)}
                     style={{
-                      background: 'var(--bg-window)',
-                      border: '1px solid var(--border-light)',
-                      borderRadius: 4,
-                      padding: '2px 7px',
-                      fontSize: 10,
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      fontSize: 10.5,
                       fontFamily: 'var(--font-mono)',
                       color: 'var(--blue-primary)',
                       cursor: 'pointer',
+                      textDecoration: 'underline',
+                      textUnderlineOffset: 3,
                     }}
                   >
                     Show phone
                   </button>
                 )}
               </div>
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, flexWrap: 'wrap' }}>
+              <div style={contactRowStyle}>
+                <span style={{ flexShrink: 0, width: 16, textAlign: 'center' }}>✉️</span>
                 <a
                   href={`mailto:${email}`}
-                  style={{ color: 'inherit', textDecoration: 'none', wordBreak: 'break-all' }}
+                  title={`Email ${email}`}
+                  style={contactLinkStyle}
+                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--blue-primary)' }}
+                  onMouseLeave={e => { e.currentTarget.style.color = 'inherit' }}
                 >
-                  ✉️ {email}
+                  {copiedEmail ? 'Copied email!' : email}
                 </a>
                 <button
                   type="button"
                   onClick={handleCopyEmail}
+                  aria-label="Copy email address"
+                  title={copiedEmail ? 'Copied!' : 'Copy email'}
                   style={{
-                    background: 'var(--bg-window)',
-                    border: '1px solid var(--border-light)',
+                    background: 'none',
+                    border: 'none',
+                    padding: 3,
                     borderRadius: 4,
-                    padding: '1px 6px',
-                    fontSize: 9.5,
-                    fontFamily: 'var(--font-mono)',
-                    color: copiedEmail ? 'var(--mint)' : 'var(--text-secondary)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: copiedEmail ? 'var(--mint)' : 'var(--text-muted)',
                     cursor: 'pointer',
                     flexShrink: 0,
+                    transition: 'color 0.15s, background 0.15s',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = 'var(--bg-window)'
+                    if (!copiedEmail) e.currentTarget.style.color = 'var(--text-primary)'
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'none'
+                    if (!copiedEmail) e.currentTarget.style.color = 'var(--text-muted)'
                   }}
                 >
-                  {copiedEmail ? 'Copied' : 'Copy'}
+                  {copiedEmail ? <Check size={12} /> : <Copy size={12} />}
                 </button>
               </div>
-              <div style={{ wordBreak: 'break-all' }}>💻 github.com/PushkarOM</div>
-              <div style={{ wordBreak: 'break-all' }}>💼 linkedin.com/in/pushkar-chaturvedi-a83778284</div>
+              <div style={contactRowStyle}>
+                <span style={{ flexShrink: 0, width: 16, textAlign: 'center' }}>💻</span>
+                <a
+                  href="https://github.com/PushkarOM"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="github.com/PushkarOM"
+                  style={contactLinkStyle}
+                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--blue-primary)' }}
+                  onMouseLeave={e => { e.currentTarget.style.color = 'inherit' }}
+                >
+                  github.com/PushkarOM
+                </a>
+              </div>
+              <div style={contactRowStyle}>
+                <span style={{ flexShrink: 0, width: 16, textAlign: 'center' }}>💼</span>
+                <a
+                  href="https://in.linkedin.com/in/pushkar-chaturvedi-a83778284"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="linkedin.com/in/pushkar-chaturvedi-a83778284"
+                  style={contactLinkStyle}
+                  onMouseEnter={e => { e.currentTarget.style.color = 'var(--blue-primary)' }}
+                  onMouseLeave={e => { e.currentTarget.style.color = 'inherit' }}
+                >
+                  linkedin.com/in/pushkar-chaturvedi-a83778284
+                </a>
+              </div>
             </div>
           </div>
 
