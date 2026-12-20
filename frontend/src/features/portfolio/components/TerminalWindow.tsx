@@ -135,6 +135,9 @@ export default function TerminalWindow({ onThemeChange }: Props) {
 
   const runCommand = async (cmd: string) => {
     const trimmed = cmd.trim()
+    if (trimmed) {
+      try { localStorage.setItem('pushkaros_last_terminal_cmd', trimmed) } catch { /* ignore */ }
+    }
     const lowerCmd = trimmed.toLowerCase()
     const newLines: TermLine[] = [
       { type: 'prompt', content: `pushkar@os:~$ ${cmd}` },

@@ -1,10 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence, useIsPresent } from 'framer-motion'
 import { X } from 'lucide-react'
 import type { WindowInstance, WindowId } from '../../context/WindowContext'
 import { getAppByWindowId, MOBILE_APP_TITLES } from './apps'
+import { portfolioApi } from '../../shared/services/api'
 import { haptics } from './haptics'
 import { soundService } from '../../shared/services/soundService'
+
+const RECENTS_HINT_KEY = 'pushkaros_recents_hint_dismissed'
 
 interface Props {
   open: boolean
@@ -26,16 +29,60 @@ export default function Recents({
   const containerRef = useRef<HTMLDivElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
   const cardDraggedRef = useRef(false)
+  const [projectCount, setProjectCount] = useState<number | null>(null)
+  const [lastCmd, setLastCmd] = useState<string | null>(null)
+  const [showSwipeHint, setShowSwipeHint] = useState(() => {
+    try {
+      return localStorage.getItem(RECENTS_HINT_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
 
   useEffect(() => {
     if (open) {
       prevFocusRef.current = document.activeElement as HTMLElement | null
       containerRef.current?.focus()
+      portfolioApi.getProjects().then(p => setProjectCount(p.length)).catch(() => {})
+      try {
+        setLastCmd(localStorage.getItem('pushkaros_last_terminal_cmd'))
+      } catch {
+        setLastCmd(null)
+      }
     } else if (prevFocusRef.current) {
       prevFocusRef.current.focus?.()
       prevFocusRef.current = null
     }
   }, [open])
+
+  const markHintUsed = () => {
+    if (!showSwipeHint) return
+    setShowSwipeHint(false)
+    try { localStorage.setItem(RECENTS_HINT_KEY, '1') } catch { /* ignore */ }
+  }
+
+  const getPreviewLine = (id: WindowId): string => {
+    switch (id) {
+      case 'home':
+        return 'AI & Software Engineer'
+      case 'projects':
+        return projectCount !== null ? `${projectCount} projects` : 'Featured work'
+      case 'experience':
+        return 'Work history & timeline'
+      case 'skills':
+        return 'Tech stack & proficiency'
+      case 'resume':
+        return 'PDF resume'
+      case 'contact':
+        return 'Say hello'
+      case 'terminal':
+        return lastCmd ? `> ${lastCmd}` : 'Interactive shell'
+      case 'studio':
+        return 'Admin content editor'
+      default:
+        return ''
+    }
+  }
 
   const recentApps = windows
     .filter(w => w.isOpen)
@@ -55,9 +102,17 @@ export default function Recents({
           recentApps={recentApps}
           reduced={reduced}
           cardDraggedRef={cardDraggedRef}
+          showSwipeHint={showSwipeHint}
+          getPreviewLine={getPreviewLine}
           onResume={onResume}
-          onDismiss={onDismiss}
-          onClearAll={onClearAll}
+          onDismiss={id => {
+            markHintUsed()
+            onDismiss(id)
+          }}
+          onClearAll={() => {
+            markHintUsed()
+            onClearAll()
+          }}
           onClose={onClose}
         />
       )}
@@ -70,6 +125,8 @@ interface RecentsOverlayProps {
   recentApps: WindowInstance[]
   reduced: boolean
   cardDraggedRef: React.MutableRefObject<boolean>
+  showSwipeHint: boolean
+  getPreviewLine: (id: WindowId) => string
   onResume: (id: WindowId) => void
   onDismiss: (id: WindowId) => void
   onClearAll: () => void
@@ -81,6 +138,8 @@ function RecentsOverlay({
   recentApps,
   reduced,
   cardDraggedRef,
+  showSwipeHint,
+  getPreviewLine,
   onResume,
   onDismiss,
   onClearAll,
@@ -274,16 +333,17 @@ function RecentsOverlay({
                         flexDirection: 'column',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: 12,
+                        gap: 10,
                         background: 'var(--bg-window-alt)',
                         padding: 20,
+                        textAlign: 'center',
                       }}
                     >
                       <div
                         style={{
-                          width: 68,
-                          height: 68,
-                          borderRadius: 20,
+                          width: 56,
+                          height: 56,
+                          borderRadius: 16,
                           background: bg,
                           color: app?.color || '#fff',
                           display: 'flex',
@@ -296,13 +356,39 @@ function RecentsOverlay({
                       </div>
                       <div
                         style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: 11,
-                          color: 'var(--text-muted)',
+                          fontFamily: 'var(--font-display)',
+                          fontSize: 15,
+                          fontWeight: 600,
+                          color: 'var(--text-primary)',
                         }}
                       >
-                        Swipe up to close
+                        {title}
                       </div>
+                      <div
+                        style={{
+                          fontFamily: win.id === 'terminal' ? 'var(--font-mono)' : 'var(--font-body)',
+                          fontSize: 12.5,
+                          color: 'var(--text-secondary)',
+                          maxWidth: '100%',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {getPreviewLine(win.id)}
+                      </div>
+                      {showSwipeHint && (
+                        <div
+                          style={{
+                            marginTop: 6,
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: 10.5,
+                            color: 'var(--text-muted)',
+                          }}
+                        >
+                          Swipe up to close
+                        </div>
+                      )}
                     </div>
                   </motion.div>
                 )
