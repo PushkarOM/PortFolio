@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence, useIsPresent } from 'framer-motion'
-import { Search, X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { MOBILE_APPS, type MobileAppDef } from './apps'
 import { portfolioApi, type Project } from '../../shared/services/api'
 import { haptics } from './haptics'
@@ -133,16 +133,39 @@ function SearchSheetBody({
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 10,
-              padding: '12px 14px',
+              gap: 6,
+              padding: '8px 10px',
               borderBottom: '1px solid var(--border-light)',
               background: 'var(--bg-window-alt)',
             }}
           >
-            <Search size={18} style={{ color: 'var(--blue-primary)', flexShrink: 0 }} />
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={() => {
+                haptics.tick()
+                onClose()
+              }}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: '50%',
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--text-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <ArrowLeft size={20} />
+            </button>
             <input
               ref={inputRef}
-              type="search"
+              type="text"
+              inputMode="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search apps and projects"
@@ -158,29 +181,32 @@ function SearchSheetBody({
                 outline: 'none',
               }}
             />
-            <button
-              type="button"
-              aria-label="Close search"
-              onClick={() => {
-                haptics.tick()
-                onClose()
-              }}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                border: 'none',
-                background: 'transparent',
-                color: 'var(--text-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-                flexShrink: 0,
-              }}
-            >
-              <X size={19} />
-            </button>
+            {query.length > 0 && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  haptics.tick()
+                  setQuery('')
+                  inputRef.current?.focus()
+                }}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <X size={19} />
+              </button>
+            )}
           </div>
 
           {/* Results */}
