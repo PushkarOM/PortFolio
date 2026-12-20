@@ -69,12 +69,20 @@ export default function LockScreen({ idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS }: 
       scheduleTimeout()
     }
 
+    const handleManualLock = () => {
+      window.clearTimeout(timeoutId)
+      lockedState = true
+      setIsLocked(true)
+    }
+
     scheduleTimeout()
     const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel']
     events.forEach(evt => window.addEventListener(evt, handleActivity, { passive: true }))
+    window.addEventListener('pushkaros-lock', handleManualLock)
     return () => {
       window.clearTimeout(timeoutId)
       events.forEach(evt => window.removeEventListener(evt, handleActivity))
+      window.removeEventListener('pushkaros-lock', handleManualLock)
     }
   }, [idleTimeoutMs])
 

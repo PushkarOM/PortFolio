@@ -9,11 +9,43 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   Complete: { bg: 'rgba(148,163,184,0.15)', text: 'var(--text-muted)' },
 }
 
-export default function ProjectsWindow() {
+interface ProjectsWindowProps {
+  initialProjectId?: string | null
+  onInitialProjectConsumed?: () => void
+  onRegisterBackHandler?: (handler: (() => boolean) | null) => void
+}
+
+export default function ProjectsWindow({
+  initialProjectId,
+  onInitialProjectConsumed,
+  onRegisterBackHandler,
+}: ProjectsWindowProps = {}) {
   const [projects, setProjects] = useState<Project[]>([])
   const [selected, setSelected] = useState<Project | null>(null)
   const [filter, setFilter] = useState<string>('All')
   const isMobile = useIsMobile()
+
+  useEffect(() => {
+    if (!initialProjectId || projects.length === 0) return
+    const match = projects.find(p => p.id === initialProjectId)
+    if (match) {
+      setSelected(match)
+      onInitialProjectConsumed?.()
+    }
+  }, [initialProjectId, projects, onInitialProjectConsumed])
+
+  useEffect(() => {
+    if (!onRegisterBackHandler) return
+    if (selected) {
+      onRegisterBackHandler(() => {
+        setSelected(null)
+        return true
+      })
+    } else {
+      onRegisterBackHandler(null)
+    }
+    return () => onRegisterBackHandler(null)
+  }, [selected, onRegisterBackHandler])
 
   const loadProjects = async () => {
     try {

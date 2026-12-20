@@ -1,9 +1,12 @@
-import { Suspense, lazy, useCallback, useRef } from 'react'
+import { Suspense, lazy, useCallback, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import DesktopBackground from '../desktop/components/DesktopBackground'
 import StatusBar from './StatusBar'
 import NavBar from './NavBar'
 import AppScreen from './AppScreen'
+import Recents from './Recents'
+import NotificationShade from './NotificationShade'
+import SearchSheet from './SearchSheet'
 import Launcher from './Launcher/Launcher'
 import type { MobileAppDef } from './apps'
 import HeroWindow from '../portfolio/components/HeroWindow'
@@ -30,15 +33,41 @@ interface Props {
 }
 
 export default function MobileShell({
+  theme,
   onThemeChange,
 }: Props) {
-  const { windows, activeWindowId, openWindow, closeWindow, goHome } = useWindowManager()
+  const { windows, activeWindowId, openWindow, closeWindow, goHome, closeAllWindows } = useWindowManager()
   const backHandlerRef = useRef<(() => boolean) | null>(null)
+  const [shadeOpen, setShadeOpen] = useState(false)
+  const [recentsOpen, setRecentsOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [showNeko, setShowNeko] = useState(true)
+  const [pendingProjectId, setPendingProjectId] = useState<string | null>(null)
 
   const visibleWindows = windows.filter(win => win.isOpen && !win.isMinimized)
   const hasVisibleApp = visibleWindows.length > 0
 
+  const registerProjectsBackHandler = useCallback((handler: (() => boolean) | null) => {
+    backHandlerRef.current = handler
+  }, [])
+
+  const clearPendingProject = useCallback(() => {
+    setPendingProjectId(null)
+  }, [])
+
   const handleBack = useCallback(() => {
+    if (shadeOpen) {
+      setShadeOpen(false)
+      return
+    }
+    if (recentsOpen) {
+      setRecentsOpen(false)
+      return
+    }
+    if (searchOpen) {
+      setSearchOpen(false)
+      return
+    }
     if (backHandlerRef.current && backHandlerRef.current()) {
       return
     }
@@ -48,7 +77,31 @@ export default function MobileShell({
       const top = visibleWindows.reduce((max, w) => (w.zIndex > max.zIndex ? w : max), visibleWindows[0])
       closeWindow(top.id)
     }
-  }, [activeWindowId, visibleWindows, closeWindow])
+  }, [shadeOpen, recentsOpen, searchOpen, activeWindowId, visibleWindows, closeWindow])
+
+  const handleHome = useCallback(() => {
+    setShadeOpen(false)
+    setRecentsOpen(false)
+    setSearchOpen(false)
+    goHome()
+  }, [goHome])
+
+  const handleToggleRecents = useCallback(() => {
+    setShadeOpen(false)
+    setSearchOpen(false)
+    setRecentsOpen(o => !o)
+  }, [])
+
+  const handleOpenShade = useCallback(() => {
+    setSearchOpen(false)
+    setShadeOpen(true)
+  }, [])
+
+  const handleOpenSearch = useCallback(() => {
+    setShadeOpen(false)
+    setRecentsOpen(false)
+    setSearchOpen(true)
+  }, [])
 
   const handleAppBack = useCallback(
     (id: WindowId) => {
@@ -67,8 +120,22 @@ export default function MobileShell({
         return
       }
       if (app.windowId) {
+        setShadeOpen(false)
+        setRecentsOpen(false)
+        setSearchOpen(false)
         openWindow(app.windowId)
       }
+    },
+    [openWindow]
+  )
+
+  const handleOpenProjectFromSearch = useCallback(
+    (projectId: string) => {
+      setPendingProjectId(projectId)
+      setSearchOpen(false)
+      setRecentsOpen(false)
+      setShadeOpen(false)
+      openWindow('projects')
     },
     [openWindow]
   )
@@ -89,19 +156,19 @@ export default function MobileShell({
       <DesktopBackground />
 
       <StatusBar
-        onOpenShade={() => {}}
-        transparent={!hasVisibleApp}
+        onOpenShade={handleOpenShade}
+        transparent={!hasVisibleApp && !searchOpen && !recentsOpen}
       />
 
       {/* Launcher home screen */}
       <Launcher
-        showNeko={!hasVisibleApp}
+        showNeko={showNeko && !hasVisibleApp}
         onLaunch={handleLaunchApp}
-        onOpenSearch={() => {}}
-        onOpenShade={() => {}}
+        onOpenSearch={handleOpenSearch}
+        onOpenShade={handleOpenShade}
       />
 
-      {/* Full-screen app container */}
+      {/* Full-screen app container (z=20, below search/recents/shade/nav/status) */}
       <div style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 20 }}>
         <AnimatePresence>
           {visibleWindows.map(win => {
@@ -115,7 +182,13 @@ export default function MobileShell({
                     />
                   )
                 case 'projects':
-                  return <ProjectsWindow />
+                  return (
+                    <ProjectsWindow
+                      initialProjectId={pendingProjectId}
+                      onInitialProjectConsumed={clearPendingProject}
+                      onRegisterBackHandler={registerProjectsBackHandler}
+                    />
+                  )
                 case 'experience':
                   return <ExperienceWindow />
                 case 'skills':
@@ -159,11 +232,47 @@ export default function MobileShell({
         </AnimatePresence>
       </div>
 
+      {/* Search Sheet (z=40) */}
+      <SearchSheet
+        open={searchOpen}
+        onLaunchApp={handleLaunchApp}
+        onOpenProject={handleOpenProjectFromSearch}
+        onClose={() => setSearchOpen(false)}
+      />
+
+      {/* Recents Overview (z=50) */}
+      <Recents
+        open={recentsOpen}
+        windows={windows}
+        onResume={id => {
+          setRecentsOpen(false)
+          openWindow(id)
+        }}
+        onDismiss={id => closeWindow(id)}
+        onClearAll={() => {
+          setRecentsOpen(false)
+          closeAllWindows()
+        }}
+        onClose={() => setRecentsOpen(false)}
+      />
+
+      {/* Notification Shade & Quick Settings (z=60) */}
+      <NotificationShade
+        open={shadeOpen}
+        theme={theme}
+        onThemeChange={onThemeChange}
+        showNeko={showNeko}
+        onToggleNeko={() => setShowNeko(s => !s)}
+        onOpenContact={() => openWindow('contact')}
+        onClose={() => setShadeOpen(false)}
+      />
+
       <NavBar
         onBack={handleBack}
-        onHome={goHome}
-        onRecents={() => {}}
-        transparent={!hasVisibleApp}
+        onHome={handleHome}
+        onRecents={handleToggleRecents}
+        transparent={!hasVisibleApp && !searchOpen && !recentsOpen}
+        recentsActive={recentsOpen}
       />
     </div>
   )
